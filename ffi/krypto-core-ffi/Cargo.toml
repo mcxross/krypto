@@ -1,0 +1,16 @@
+[package]
+name = "krypto-core-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "krypto_core_ffi"
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+krypto-core.workspace = true
+krypto-error.workspace = true
+thiserror.workspace = true
+uniffi.workspace = true

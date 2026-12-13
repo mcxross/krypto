@@ -1,0 +1,71 @@
+#!/bin/bash
+#
+# Checks that a local Maven repository holds a complete publication for all 5 krypto KMP modules:
+# every target artifact (.module, .pom), plus the per-platform native libraries inside JVM JARs,
+# Android AARs, and localized Apple cinterop KLIBs.
+#
+# Usage: verify-publication <maven repository> <version> [targets_profile]
+#   targets_profile: "all" (default) or "host-apple" (verifies local macOS/Apple + JVM + Android AAR metadata)
+#
+
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+. "${SCRIPT_DIR}/inc.functions.sh"
+
+repo="${1:?maven repository}"
+version="${2:?version}"
+profile="${3:-all}"
+base="${repo}/xyz/mcxross/crypto"
+failures=0
+
+function check() {
+  if "${@:2}" >/dev/null 2>&1; then
+    approve "ok      $1"
+  else
+    warn "MISSING $1"
+    failures=$((failures + 1))
+  fi
+}
+
+function has_entry() {
+  unzip -l "$1" | grep -q " $2\$"
+}
+
+modules=(krypto-core krypto-pq krypto-seal krypto-zkp krypto-aptos)
+
+for artifact in "${modules[@]}"; do
+  lib="lib${artifact//-/_}_ffi"
+
+  for suffix in "" "-jvm" "-android" "-iosarm64" "-iossimulatorarm64" "-iosx64" "-macosarm64" "-linuxarm64" "-linuxx64"; do
+    pkg="${artifact}${suffix}"
+    check "${pkg} module" test -f "${base}/${pkg}/${version}/${pkg}-${version}.module"
+    check "${pkg} pom" test -f "${base}/${pkg}/${version}/${pkg}-${version}.pom"
+  done
+
+  jar="${base}/${artifact}-jvm/${version}/${artifact}-jvm-${version}.jar"
+  if [[ "${profile}" == "all" ]]; then
+    jvm_entries=("darwin-aarch64/${lib}.dylib" "darwin-x86-64/${lib}.dylib" "linux-aarch64/${lib}.so" "linux-x86-64/${lib}.so")
+  else
+    jvm_entries=("darwin-aarch64/${lib}.dylib")
+  fi
+  for dir in "${jvm_entries[@]}"; do
+    check "${artifact} jvm jar ${dir}" has_entry "${jar}" "${dir}"
+  done
+
+  aar="${base}/${artifact}-android/${version}/${artifact}-android-${version}.aar"
+  if [[ "${profile}" == "all" ]]; then
+    for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+      check "${artifact} android aar jni/${abi}" has_entry "${aar}" "jni/${abi}/${lib}.so"
+    done
+  fi
+
+  for target in iosarm64:ios_arm64 iossimulatorarm64:ios_simulator_arm64 iosx64:ios_x64 macosarm64:macos_arm64; do
+    pkg="${artifact}-${target%%:*}"
+    klib="${base}/${pkg}/${version}/${pkg}-${version}-cinterop-rust.klib"
+    check "${pkg} klib ${lib}.a" has_entry "${klib}" "default/targets/${target#*:}/included/${lib}.a"
+  done
+done
+
+if [[ ${failures} -ne 0 ]]; then
+  die "${failures} check(s) failed"
+fi
+approve "Publication ${version} (${profile}) is complete for all ${#modules[@]} modules"

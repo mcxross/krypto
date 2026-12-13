@@ -1,0 +1,16 @@
+[package]
+name = "krypto-seal-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "krypto_seal_ffi"
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+krypto-error.workspace = true
+krypto-seal.workspace = true
+thiserror.workspace = true
+uniffi.workspace = true

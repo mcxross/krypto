@@ -1,0 +1,25 @@
+[package]
+name = "krypto-pq"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Post-quantum ML-DSA-65 (FIPS 204) signatures backed by mldsa-native"
+
+[dependencies]
+krypto-core.workspace = true
+krypto-error.workspace = true
+rand.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(any(target_arch = "aarch64", target_arch = "x86_64"))'.dependencies]
+mysten-mldsa-native-rs = { version = "0.2.2", features = ["native"] }
+
+[target.'cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))'.dependencies]
+mysten-mldsa-native-rs = "0.2.2"
+
+[dev-dependencies]
+hex.workspace = true
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.157"

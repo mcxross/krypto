@@ -1,0 +1,138 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/krypto-error",
+    "crates/krypto-core",
+    "crates/krypto-pq",
+    "crates/krypto-seal",
+    "crates/krypto-zkp",
+    "crates/krypto-aptos",
+    "ffi/krypto-core-ffi",
+    "ffi/krypto-pq-ffi",
+    "ffi/krypto-seal-ffi",
+    "ffi/krypto-zkp-ffi",
+    "ffi/krypto-aptos-ffi",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["McXross <oss@mcxross.xyz>"]
+repository = "https://github.com/mcxross/mcxross-crypto"
+
+[workspace.dependencies]
+# Internal workspace crates
+krypto-error = { path = "crates/krypto-error" }
+krypto-core = { path = "crates/krypto-core" }
+krypto-pq = { path = "crates/krypto-pq" }
+krypto-seal = { path = "crates/krypto-seal" }
+krypto-zkp = { path = "crates/krypto-zkp" }
+krypto-aptos = { path = "crates/krypto-aptos" }
+
+# Core / classical cryptography (pure Rust)
+aes-gcm = "0.10.3"
+bip39 = { version = "1.2.0", features = ["rand"] }
+blake2 = "0.10.6"
+ecdsa = { version = "0.16.9", default-features = false, features = ["signing", "verifying"] }
+ed25519-consensus = "2.1.0"
+hex = "0.4.3"
+hkdf = "0.12.4"
+hmac = "0.12.1"
+k256 = { version = "0.13.4", features = ["ecdsa", "arithmetic", "sha256"] }
+once_cell = "1.21.4"
+p256 = { version = "0.13.2", features = ["ecdsa", "arithmetic"] }
+rand = "0.8.5"
+rand_core = "0.6.4"
+sha2 = "0.10.9"
+sha3 = "0.10.8"
+subtle = "2.6.1"
+thiserror = "1.0.69"
+zeroize = "1.8.2"
+
+# Post-quantum (ML-DSA-65)
+mysten-mldsa-native-rs = "0.2.2"
+
+# Sui Seal (BLS12-381 IBE)
+blst = { version = "0.3.16", features = ["no-threads"] }
+
+# ZKP (BN254 Poseidon + Groth16 verify)
+ark-bn254 = "0.4.0"
+ark-ec = "0.4.2"
+ark-ff = "0.4.2"
+ark-groth16 = "0.4.0"
+ark-serialize = "0.4.2"
+ark-snark = "0.4.0"
+byte-slice-cast = "1.2.3"
+ff = { version = "0.13.1", features = ["derive"] }
+neptune = { version = "13.0.0", default-features = false }
+
+# Aptos Batch Encryption & Confidential Assets
+aptos-ark-bls12-381 = { package = "ark-bls12-381", version = "0.5.0", features = ["curve"] }
+aptos-ark-ec = { package = "ark-ec", version = "0.5.0" }
+aptos-ark-ff = { package = "ark-ff", version = "0.5.0" }
+aptos-ark-serialize = { package = "ark-serialize", version = "0.5.0" }
+aptos-ark-std = { package = "ark-std", version = "0.5.0" }
+bulletproofs = "4.0.0"
+curve25519-dalek-ng = "4.1.1"
+merlin = "3.0.0"
+
+# UniFFI
+uniffi = "0.29.5"
+
+# Mobile-first release profile: optimize overall size with full speed on hot math crates.
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+[profile.release.package.blst]
+opt-level = 3
+
+[profile.release.package.mysten-mldsa-native-rs]
+opt-level = 3
+
+[profile.release.package.ark-ff]
+opt-level = 3
+
+[profile.release.package.ark-ec]
+opt-level = 3
+
+[profile.release.package.ark-bn254]
+opt-level = 3
+
+[profile.release.package.ark-bls12-381]
+opt-level = 3
+
+[profile.release.package.ark-groth16]
+opt-level = 3
+
+[profile.release.package.bulletproofs]
+opt-level = 3
+
+[profile.release.package.curve25519-dalek-ng]
+opt-level = 3
+
+[profile.release.package.k256]
+opt-level = 3
+
+[profile.release.package.p256]
+opt-level = 3
+
+[profile.dev]
+debug = "limited"
+
+[profile.test]
+debug = "limited"
+
+# Aptos batch encryption is consensus-facing and must use the same Arkworks 0.5 fork as
+# Aptos Core. The fork changes hash-to-field output, so upstream Arkworks is not wire-compatible.
+[patch.crates-io]
+ark-ec = { git = "https://github.com/aptos-labs/algebra", rev = "2cacd5efad67bce331aec780b6fcfa4a45f44306" }
+ark-ff = { git = "https://github.com/aptos-labs/algebra", rev = "2cacd5efad67bce331aec780b6fcfa4a45f44306" }
+ark-ff-asm = { git = "https://github.com/aptos-labs/algebra", rev = "2cacd5efad67bce331aec780b6fcfa4a45f44306" }
+ark-ff-macros = { git = "https://github.com/aptos-labs/algebra", rev = "2cacd5efad67bce331aec780b6fcfa4a45f44306" }
+ark-poly = { git = "https://github.com/aptos-labs/algebra", rev = "2cacd5efad67bce331aec780b6fcfa4a45f44306" }
+ark-serialize = { git = "https://github.com/aptos-labs/algebra", rev = "2cacd5efad67bce331aec780b6fcfa4a45f44306" }

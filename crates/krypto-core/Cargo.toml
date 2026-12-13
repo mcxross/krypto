@@ -1,0 +1,27 @@
+[package]
+name = "krypto-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Pure-Rust classical signatures, hashes, KDFs, and BIP-39/SLIP-0010/BIP-32 derivation"
+
+[dependencies]
+krypto-error.workspace = true
+bip39.workspace = true
+blake2.workspace = true
+ecdsa.workspace = true
+ed25519-consensus.workspace = true
+hkdf.workspace = true
+hmac.workspace = true
+k256.workspace = true
+p256.workspace = true
+rand.workspace = true
+sha2.workspace = true
+sha3.workspace = true
+subtle.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+hex.workspace = true

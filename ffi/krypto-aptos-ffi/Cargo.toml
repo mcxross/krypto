@@ -1,0 +1,16 @@
+[package]
+name = "krypto-aptos-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "krypto_aptos_ffi"
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+krypto-aptos.workspace = true
+krypto-error.workspace = true
+thiserror.workspace = true
+uniffi.workspace = true

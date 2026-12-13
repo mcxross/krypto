@@ -1,0 +1,17 @@
+[package]
+name = "krypto-pq-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "krypto_pq_ffi"
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+krypto-core.workspace = true
+krypto-error.workspace = true
+krypto-pq.workspace = true
+thiserror.workspace = true
+uniffi.workspace = true
