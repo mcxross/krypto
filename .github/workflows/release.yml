@@ -61,36 +61,36 @@ jobs:
             tasks: >
               :krypto-core:cargoBuildAndroidArm64Release :krypto-core:cargoBuildAndroidArmV7Release :krypto-core:buildUniffiBindings
               :krypto-pq:cargoBuildAndroidArm64Release :krypto-pq:cargoBuildAndroidArmV7Release :krypto-pq:buildUniffiBindings
-              :krypto-seal:cargoBuildAndroidArm64Release :krypto-seal:cargoBuildAndroidArmV7Release :krypto-seal:buildUniffiBindings
+              :krypto-ibe:cargoBuildAndroidArm64Release :krypto-ibe:cargoBuildAndroidArmV7Release :krypto-ibe:buildUniffiBindings
               :krypto-zkp:cargoBuildAndroidArm64Release :krypto-zkp:cargoBuildAndroidArmV7Release :krypto-zkp:buildUniffiBindings
-              :krypto-aptos:cargoBuildAndroidArm64Release :krypto-aptos:cargoBuildAndroidArmV7Release :krypto-aptos:buildUniffiBindings
+              :krypto-confidential:cargoBuildAndroidArm64Release :krypto-confidential:cargoBuildAndroidArmV7Release :krypto-confidential:buildUniffiBindings
           - name: android-x86
             rust-targets: x86_64-linux-android,i686-linux-android
             gradle-props: ""
             tasks: >
               :krypto-core:cargoBuildAndroidX64Release :krypto-core:cargoBuildAndroidX86Release
               :krypto-pq:cargoBuildAndroidX64Release :krypto-pq:cargoBuildAndroidX86Release
-              :krypto-seal:cargoBuildAndroidX64Release :krypto-seal:cargoBuildAndroidX86Release
+              :krypto-ibe:cargoBuildAndroidX64Release :krypto-ibe:cargoBuildAndroidX86Release
               :krypto-zkp:cargoBuildAndroidX64Release :krypto-zkp:cargoBuildAndroidX86Release
-              :krypto-aptos:cargoBuildAndroidX64Release :krypto-aptos:cargoBuildAndroidX86Release
+              :krypto-confidential:cargoBuildAndroidX64Release :krypto-confidential:cargoBuildAndroidX86Release
           - name: ios
             rust-targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
             gradle-props: ""
             tasks: >
               :krypto-core:cargoBuildIosArm64Release :krypto-core:cargoBuildIosSimulatorArm64Release :krypto-core:cargoBuildIosX64Release
               :krypto-pq:cargoBuildIosArm64Release :krypto-pq:cargoBuildIosSimulatorArm64Release :krypto-pq:cargoBuildIosX64Release
-              :krypto-seal:cargoBuildIosArm64Release :krypto-seal:cargoBuildIosSimulatorArm64Release :krypto-seal:cargoBuildIosX64Release
+              :krypto-ibe:cargoBuildIosArm64Release :krypto-ibe:cargoBuildIosSimulatorArm64Release :krypto-ibe:cargoBuildIosX64Release
               :krypto-zkp:cargoBuildIosArm64Release :krypto-zkp:cargoBuildIosSimulatorArm64Release :krypto-zkp:cargoBuildIosX64Release
-              :krypto-aptos:cargoBuildIosArm64Release :krypto-aptos:cargoBuildIosSimulatorArm64Release :krypto-aptos:cargoBuildIosX64Release
+              :krypto-confidential:cargoBuildIosArm64Release :krypto-confidential:cargoBuildIosSimulatorArm64Release :krypto-confidential:cargoBuildIosX64Release
           - name: macos
             rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
             gradle-props: ""
             tasks: >
               :krypto-core:cargoBuildMacOSArm64Release :krypto-core:cargoBuildMacOSX64Release
               :krypto-pq:cargoBuildMacOSArm64Release :krypto-pq:cargoBuildMacOSX64Release
-              :krypto-seal:cargoBuildMacOSArm64Release :krypto-seal:cargoBuildMacOSX64Release
+              :krypto-ibe:cargoBuildMacOSArm64Release :krypto-ibe:cargoBuildMacOSX64Release
               :krypto-zkp:cargoBuildMacOSArm64Release :krypto-zkp:cargoBuildMacOSX64Release
-              :krypto-aptos:cargoBuildMacOSArm64Release :krypto-aptos:cargoBuildMacOSX64Release
+              :krypto-confidential:cargoBuildMacOSArm64Release :krypto-confidential:cargoBuildMacOSX64Release
           - name: linux
             rust-targets: aarch64-unknown-linux-gnu,x86_64-unknown-linux-gnu
             gradle-props: ""
@@ -98,9 +98,9 @@ jobs:
             tasks: >
               :krypto-core:cargoBuildLinuxArm64Release :krypto-core:cargoBuildLinuxX64Release
               :krypto-pq:cargoBuildLinuxArm64Release :krypto-pq:cargoBuildLinuxX64Release
-              :krypto-seal:cargoBuildLinuxArm64Release :krypto-seal:cargoBuildLinuxX64Release
+              :krypto-ibe:cargoBuildLinuxArm64Release :krypto-ibe:cargoBuildLinuxX64Release
               :krypto-zkp:cargoBuildLinuxArm64Release :krypto-zkp:cargoBuildLinuxX64Release
-              :krypto-aptos:cargoBuildLinuxArm64Release :krypto-aptos:cargoBuildLinuxX64Release
+              :krypto-confidential:cargoBuildLinuxArm64Release :krypto-confidential:cargoBuildLinuxX64Release
     steps:
       - uses: actions/checkout@v6
         with:

@@ -134,6 +134,28 @@ class KryptoCoreBindingsTest {
   }
 
   @Test
+  fun aes256GcmRoundtripAndAadCheck() {
+    val key = ByteArray(32) { 0x11 }
+    val nonce = ByteArray(12) { 0x22 }
+    val plaintext = "krypto-secret-payload".encodeToByteArray()
+    val aad = "krypto-aad".encodeToByteArray()
+
+    val ciphertext = aes256GcmEncrypt(key, nonce, plaintext, aad)
+    val decrypted = aes256GcmDecrypt(key, nonce, ciphertext, aad)
+    assertTrue(decrypted.contentEquals(plaintext))
+
+    assertFailsWith<KryptoCoreException> {
+      aes256GcmDecrypt(key, nonce, ciphertext, "wrong-aad".encodeToByteArray())
+    }
+    assertFailsWith<KryptoCoreException> {
+      aes256GcmEncrypt(ByteArray(16), nonce, plaintext, aad)
+    }
+    assertFailsWith<KryptoCoreException> {
+      aes256GcmEncrypt(key, ByteArray(8), plaintext, aad)
+    }
+  }
+
+  @Test
   fun secureRandomBytesUsesRequestedLength() {
     val first = secureRandomBytes(32u)
     val second = secureRandomBytes(32u)

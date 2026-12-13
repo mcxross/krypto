@@ -4,14 +4,14 @@ members = [
     "crates/krypto-error",
     "crates/krypto-core",
     "crates/krypto-pq",
-    "crates/krypto-seal",
+    "crates/krypto-ibe",
     "crates/krypto-zkp",
-    "crates/krypto-aptos",
+    "crates/krypto-confidential",
     "ffi/krypto-core-ffi",
     "ffi/krypto-pq-ffi",
-    "ffi/krypto-seal-ffi",
+    "ffi/krypto-ibe-ffi",
     "ffi/krypto-zkp-ffi",
-    "ffi/krypto-aptos-ffi",
+    "ffi/krypto-confidential-ffi",
 ]
 
 [workspace.package]
@@ -26,9 +26,9 @@ repository = "https://github.com/mcxross/mcxross-crypto"
 krypto-error = { path = "crates/krypto-error" }
 krypto-core = { path = "crates/krypto-core" }
 krypto-pq = { path = "crates/krypto-pq" }
-krypto-seal = { path = "crates/krypto-seal" }
+krypto-ibe = { path = "crates/krypto-ibe" }
 krypto-zkp = { path = "crates/krypto-zkp" }
-krypto-aptos = { path = "crates/krypto-aptos" }
+krypto-confidential = { path = "crates/krypto-confidential" }
 
 # Core / classical cryptography (pure Rust)
 aes-gcm = "0.10.3"
@@ -53,7 +53,7 @@ zeroize = "1.8.2"
 # Post-quantum (ML-DSA-65)
 mysten-mldsa-native-rs = "0.2.2"
 
-# Sui Seal (BLS12-381 IBE)
+# Identity-Based Encryption (BLS12-381)
 blst = { version = "0.3.16", features = ["no-threads"] }
 
 # ZKP (BN254 Poseidon + Groth16 verify)
@@ -67,7 +67,7 @@ byte-slice-cast = "1.2.3"
 ff = { version = "0.13.1", features = ["derive"] }
 neptune = { version = "13.0.0", default-features = false }
 
-# Aptos Batch Encryption & Confidential Assets
+# Batch Encryption & Confidential Assets
 aptos-ark-bls12-381 = { package = "ark-bls12-381", version = "0.5.0", features = ["curve"] }
 aptos-ark-ec = { package = "ark-ec", version = "0.5.0" }
 aptos-ark-ff = { package = "ark-ff", version = "0.5.0" }

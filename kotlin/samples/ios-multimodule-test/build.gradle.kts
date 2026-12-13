@@ -23,9 +23,9 @@ kotlin {
     commonMain.dependencies {
       implementation(projects.kryptoCore)
       implementation(projects.kryptoPq)
-      implementation(projects.kryptoSeal)
+      implementation(projects.kryptoIbe)
       implementation(projects.kryptoZkp)
-      implementation(projects.kryptoAptos)
+      implementation(projects.kryptoConfidential)
     }
 
     commonTest.dependencies {

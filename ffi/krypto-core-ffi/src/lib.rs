@@ -1,7 +1,7 @@
 // Copyright 2026 McXross
 // SPDX-License-Identifier: Apache-2.0
 
-use krypto_core::{ed25519, hash, kdf, mnemonic, random, secp256k1, secp256r1};
+use krypto_core::{aes, ed25519, hash, kdf, mnemonic, random, secp256k1, secp256r1};
 use krypto_error::KryptoError;
 
 uniffi::setup_scaffolding!();
@@ -292,6 +292,28 @@ pub fn hkdf_sha3_256_expand(
         &info,
         output_length as usize,
     )?)
+}
+
+// --- Symmetric AEAD (AES-256-GCM) ---
+
+#[uniffi::export]
+pub fn aes_256_gcm_encrypt(
+    key: Vec<u8>,
+    nonce: Vec<u8>,
+    plaintext: Vec<u8>,
+    aad: Vec<u8>,
+) -> Result<Vec<u8>, KryptoCoreError> {
+    Ok(aes::aes_256_gcm_encrypt(&key, &nonce, &plaintext, &aad)?)
+}
+
+#[uniffi::export]
+pub fn aes_256_gcm_decrypt(
+    key: Vec<u8>,
+    nonce: Vec<u8>,
+    ciphertext: Vec<u8>,
+    aad: Vec<u8>,
+) -> Result<Vec<u8>, KryptoCoreError> {
+    Ok(aes::aes_256_gcm_decrypt(&key, &nonce, &ciphertext, &aad)?)
 }
 
 // --- Random ---

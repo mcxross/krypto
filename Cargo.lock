@@ -1244,7 +1244,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "krypto-aptos"
+name = "krypto-confidential"
 version = "0.1.0"
 dependencies = [
  "aes-gcm",
@@ -1266,10 +1266,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "krypto-aptos-ffi"
+name = "krypto-confidential-ffi"
 version = "0.1.0"
 dependencies = [
- "krypto-aptos",
+ "krypto-confidential",
  "krypto-error",
  "thiserror 1.0.69",
  "uniffi",
@@ -1279,6 +1279,7 @@ dependencies = [
 name = "krypto-core"
 version = "0.1.0"
 dependencies = [
+ "aes-gcm",
  "bip39",
  "blake2",
  "ecdsa",
@@ -1314,6 +1315,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "krypto-ibe"
+version = "0.1.0"
+dependencies = [
+ "blst",
+ "hex",
+ "krypto-error",
+ "rand 0.8.8",
+ "sha3 0.10.9",
+]
+
+[[package]]
+name = "krypto-ibe-ffi"
+version = "0.1.0"
+dependencies = [
+ "krypto-error",
+ "krypto-ibe",
+ "thiserror 1.0.69",
+ "uniffi",
+]
+
+[[package]]
 name = "krypto-pq"
 version = "0.1.0"
 dependencies = [
@@ -1334,28 +1356,6 @@ dependencies = [
  "krypto-core",
  "krypto-error",
  "krypto-pq",
- "thiserror 1.0.69",
- "uniffi",
-]
-
-[[package]]
-name = "krypto-seal"
-version = "0.1.0"
-dependencies = [
- "aes-gcm",
- "blst",
- "hex",
- "krypto-error",
- "rand 0.8.8",
- "sha3 0.10.9",
-]
-
-[[package]]
-name = "krypto-seal-ffi"
-version = "0.1.0"
-dependencies = [
- "krypto-error",
- "krypto-seal",
  "thiserror 1.0.69",
  "uniffi",
 ]

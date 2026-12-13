@@ -6,13 +6,13 @@ Lean, modular Rust + Kotlin Multiplatform (KMP) cryptography library (`xyz.mcxro
 
 Each module compiles its own independent Rust crate and UniFFI C ABI surface, allowing applications to depend only on the primitives they actually use:
 
-| Maven Coordinate (`xyz.mcxross.crypto`) | Kotlin Namespace | Scope | Android `arm64-v8a` `.so` | iOS `arm64` `.a` (localized) | macOS `arm64` `.dylib` | Multi-ABI `.aar` (4 ABIs) |
-| --- | --- | --- | --- | --- | --- | --- |
-| `krypto-core` | `xyz.mcxross.crypto.core` | Ed25519, secp256k1 (EIP-712/Keccak & SHA-256/SHA3 recovery), secp256r1 (low-S normalized & recovery), SHA-256/512, SHA3-256/512, BLAKE2b-256, Keccak-256, HMAC/HKDF-SHA3-256, BIP-39 / SLIP-0010 / BIP-32, CSPRNG | 1.1M | 1.2M | 876K | 2.0M |
-| `krypto-pq` | `xyz.mcxross.crypto.pq` | Post-quantum FIPS 204 **ML-DSA-65** (`mldsa-native` SIMD on `aarch64`/`x86_64`, portable C on 32-bit), `MlDsa65Signer`, Sui SLIP-0010 & address derivation | 861K | 1.0M | 658K | 1.4M |
-| `krypto-seal` | `xyz.mcxross.crypto.seal` | Sui Seal Identity-Based Encryption (BLS12-381 via `blst`), ElGamal, AES-256-GCM | 412K | 613K | 400K | 1.0M |
-| `krypto-zkp` | `xyz.mcxross.crypto.zkp` | BN254 Poseidon hash (`neptune`, GPU features disabled) & Groth16 verification (zero HTTP/TLS bloat) | 1.7M | 2.7M | 1.6M | 3.4M |
-| `krypto-aptos` | `xyz.mcxross.crypto.aptos` | Aptos Batch Encryption (patched `aptos-labs/algebra` Arkworks 0.5) & Confidential Assets (Twisted ElGamal, Bulletproofs range proofs, sigma protocols) | 695K | 868K | 663K | 1.9M |
+| Maven Coordinate (`xyz.mcxross.crypto`) | Kotlin Namespace | Scope | Android `arm64-v8a` `.so` | iOS `arm64` `.a` (localized) | macOS `arm64` `.dylib` |
+| --- | --- | --- | --- | --- | --- |
+| `krypto-core` | `xyz.mcxross.crypto.core` | Ed25519, secp256k1 (EIP-712/Keccak & SHA-256/SHA3 recovery), secp256r1 (low-S normalized & recovery), **AES-256-GCM**, SHA-256/512, SHA3-256/512, BLAKE2b-256, Keccak-256, HMAC/HKDF-SHA3-256, BIP-39 / SLIP-0010 / BIP-32, CSPRNG | 1.1M | 1.3M | 876K |
+| `krypto-pq` | `xyz.mcxross.crypto.pq` | Post-quantum FIPS 204 **ML-DSA-65** (`mldsa-native` SIMD on `aarch64`/`x86_64`, portable C on 32-bit), `MlDsa65Signer`, Sui SLIP-0010 & address derivation | 861K | 1.0M | 658K |
+| `krypto-ibe` | `xyz.mcxross.crypto.ibe` | BLS12-381 Boneh–Franklin **IBE** (`IbeScheme` handle with `SuiSeal` preset & custom DST configs), key-server PoP verification, and BLS12-381 G1 ElGamal (`blst`) | 411K | 613K | 401K |
+| `krypto-zkp` | `xyz.mcxross.crypto.zkp` | BN254 Poseidon hash (`neptune`, GPU features disabled) & Groth16 verification (zero HTTP/TLS bloat) | 1.7M | 2.7M | 1.6M |
+| `krypto-confidential` | `xyz.mcxross.crypto.confidential` | Pairing-based threshold **Batch Encryption** (`BatchEncryptor` with `Aptos` preset & custom configs) and **Confidential Assets** (`ConfidentialAssetScheme`: Twisted Ed25519/ElGamal, BSGS DLog, Bulletproofs range proofs, Sigma protocols) | 730K | 912K | 700K |
 
 ## Gradle Usage
 
@@ -43,6 +43,41 @@ check(mldsa65Verify(keypair.publicKey, message, signature))
 val signer = MlDsa65Signer.fromSeed(keypair.privateKey)
 val cachedSig = signer.sign(message)
 val suiAddress = mldsa65SuiAddressBytes(signer.publicKey())
+```
+
+### Preset & Custom Domain-Separation Profiles (`krypto-ibe`, `krypto-confidential`)
+
+Parameterized schemes use reusable `uniffi::Object` handles so preset lookup is lock-free cached and custom configurations validate and precompute hashers/generators once:
+
+```kotlin
+import xyz.mcxross.crypto.ibe.IbePreset
+import xyz.mcxross.crypto.ibe.IbeScheme
+import xyz.mcxross.crypto.ibe.ibePresetConfig
+import xyz.mcxross.crypto.confidential.BatchEncryptionPreset
+import xyz.mcxross.crypto.confidential.BatchEncryptor
+import xyz.mcxross.crypto.confidential.ConfidentialAssetPreset
+import xyz.mcxross.crypto.confidential.ConfidentialAssetScheme
+import xyz.mcxross.crypto.confidential.confidentialAssetPresetConfig
+
+// Built-in presets (zero-allocation cached handles)
+val sealIbe = IbeScheme.fromPreset(IbePreset.SUI_SEAL)
+val aptosBatch = BatchEncryptor.fromPreset(BatchEncryptionPreset.APTOS)
+val aptosConfidential = ConfidentialAssetScheme.fromPreset(ConfidentialAssetPreset.APTOS)
+
+// Custom domain separation by tweaking a preset config
+val customIbe = IbeScheme.fromConfig(
+  ibePresetConfig(IbePreset.SUI_SEAL).copy(
+    idDst = "MY-APP-IBE-ID-01".encodeToByteArray(),
+    objectIdLen = null,
+  )
+)
+
+val customConfidential = ConfidentialAssetScheme.fromConfig(
+  confidentialAssetPresetConfig(ConfidentialAssetPreset.APTOS).copy(
+    rangeProofDomain = "MyChain/BulletproofRangeProof".encodeToByteArray(),
+    rangeBitWidth = 32u.toUByte(),
+  )
+)
 ```
 
 ## Mobile Optimizations

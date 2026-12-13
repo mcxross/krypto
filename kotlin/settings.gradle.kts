@@ -38,9 +38,9 @@ plugins {
 include(
   ":krypto-core",
   ":krypto-pq",
-  ":krypto-seal",
+  ":krypto-ibe",
   ":krypto-zkp",
-  ":krypto-aptos",
+  ":krypto-confidential",
 )
 
 val includeSamples = providers.gradleProperty("includeSamples").orNull?.toBoolean() ?: true
