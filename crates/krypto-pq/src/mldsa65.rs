@@ -134,6 +134,26 @@ pub fn verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> KryptoResu
     Ok(vk.verify(message, b"", &sig).is_ok())
 }
 
+/// Verifies a batch of ML-DSA-65 signatures (empty context `b""`) in a single FFI crossing.
+pub fn verify_batch(
+    public_keys: &[Vec<u8>],
+    messages: &[Vec<u8>],
+    signatures: &[Vec<u8>],
+) -> KryptoResult<bool> {
+    if public_keys.is_empty()
+        || public_keys.len() != messages.len()
+        || public_keys.len() != signatures.len()
+    {
+        return Err(KryptoError::InvalidInput);
+    }
+    for i in 0..public_keys.len() {
+        if !verify(&public_keys[i], &messages[i], &signatures[i])? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 /// Derives an ML-DSA-65 keypair from a 16..=64-byte BIP-39/SLIP-0010 seed along `path`
 /// (defaults to `m/94'/784'/0'/0'/0'`).
 pub fn derive_keypair_from_seed(seed: &[u8], path: Option<&str>) -> KryptoResult<KeyPairBytes> {
@@ -241,6 +261,19 @@ mod tests {
         assert_eq!(signer.public_key(), kp.public_key);
         let sig3 = signer.sign(msg).unwrap();
         assert!(verify(&kp.public_key, msg, &sig3).unwrap());
+        assert!(verify_batch(
+            &[kp.public_key.clone(), kp.public_key.clone()],
+            &[msg.to_vec(), msg.to_vec()],
+            &[sig2.clone(), sig3],
+        )
+        .unwrap());
+        assert!(!verify_batch(
+            &[kp.public_key.clone(), kp.public_key],
+            &[msg.to_vec(), b"tampered".to_vec()],
+            &[sig2.clone(), sig2],
+        )
+        .unwrap());
+        assert!(verify_batch(&[], &[], &[]).is_err());
     }
 
     #[test]

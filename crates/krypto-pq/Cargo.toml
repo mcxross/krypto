@@ -8,7 +8,7 @@ repository.workspace = true
 description = "Post-quantum ML-DSA-65 (FIPS 204) signatures backed by mldsa-native"
 
 [dependencies]
-krypto-core.workspace = true
+krypto-core = { workspace = true, features = ["mnemonic"] }
 krypto-error.workspace = true
 rand.workspace = true
 zeroize.workspace = true

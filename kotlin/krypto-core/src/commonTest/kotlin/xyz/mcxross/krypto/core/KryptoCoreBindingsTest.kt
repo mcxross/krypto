@@ -28,6 +28,20 @@ class KryptoCoreBindingsTest {
 
     assertTrue(ed25519Verify(keypair.publicKey, message, signature))
     assertFalse(ed25519Verify(keypair.publicKey, "tampered".encodeToByteArray(), signature))
+    assertTrue(
+      ed25519VerifyBatch(
+        listOf(keypair.publicKey, keypair.publicKey),
+        listOf(message, message),
+        listOf(signature, signature),
+      )
+    )
+    assertFalse(
+      ed25519VerifyBatch(
+        listOf(keypair.publicKey, keypair.publicKey),
+        listOf(message, "tampered".encodeToByteArray()),
+        listOf(signature, signature),
+      )
+    )
     assertEquals(32, keypair.privateKey.size)
     assertEquals(32, keypair.publicKey.size)
     assertEquals(64, signature.size)

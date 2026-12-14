@@ -114,6 +114,15 @@ pub fn mldsa65_verify(
 }
 
 #[uniffi::export]
+pub fn mldsa65_verify_batch(
+    public_keys: Vec<Vec<u8>>,
+    messages: Vec<Vec<u8>>,
+    signatures: Vec<Vec<u8>>,
+) -> Result<bool, KryptoPqError> {
+    Ok(mldsa65::verify_batch(&public_keys, &messages, &signatures)?)
+}
+
+#[uniffi::export]
 pub fn mldsa65_derive_keypair_from_seed(
     seed: Vec<u8>,
     path: Option<String>,

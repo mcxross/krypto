@@ -3,7 +3,7 @@
 
 //! Ed25519 signing and strict ZIP-215 verification via `ed25519-consensus`.
 
-use ed25519_consensus::{Signature, SigningKey, VerificationKey};
+use ed25519_consensus::{batch, Signature, SigningKey, VerificationKey, VerificationKeyBytes};
 use krypto_error::{ensure_len, KryptoError, KryptoResult};
 use rand::rngs::OsRng;
 use zeroize::Zeroize;
@@ -62,6 +62,32 @@ pub fn verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> KryptoResu
     Ok(pk.verify(&sig, message).is_ok())
 }
 
+/// Verifies a batch of Ed25519 signatures using strict ZIP-215 randomized batch verification.
+pub fn verify_batch(
+    public_keys: &[Vec<u8>],
+    messages: &[Vec<u8>],
+    signatures: &[Vec<u8>],
+) -> KryptoResult<bool> {
+    if public_keys.is_empty()
+        || public_keys.len() != messages.len()
+        || public_keys.len() != signatures.len()
+    {
+        return Err(KryptoError::InvalidInput);
+    }
+
+    let mut verifier = batch::Verifier::new();
+    for i in 0..public_keys.len() {
+        ensure_len(public_keys[i].len(), ED25519_PUBLIC_KEY_LENGTH)?;
+        ensure_len(signatures[i].len(), ED25519_SIGNATURE_LENGTH)?;
+        let vk = VerificationKeyBytes::try_from(public_keys[i].as_slice())
+            .map_err(|_| KryptoError::InvalidInput)?;
+        let sig = Signature::try_from(signatures[i].as_slice())
+            .map_err(|_| KryptoError::InvalidSignature)?;
+        verifier.queue((vk, sig, messages[i].as_slice()));
+    }
+    Ok(verifier.verify(OsRng).is_ok())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -81,5 +107,21 @@ mod tests {
         assert_eq!(sig.len(), ED25519_SIGNATURE_LENGTH);
         assert!(verify(&kp.public_key, &message, &sig).unwrap());
         assert!(!verify(&kp.public_key, b"other", &sig).unwrap());
+
+        let kp2 = generate_keypair();
+        let sig2 = sign(kp2.private_key, b"msg2").unwrap();
+        assert!(verify_batch(
+            &[kp.public_key.clone(), kp2.public_key.clone()],
+            &[message.clone(), b"msg2".to_vec()],
+            &[sig.clone(), sig2],
+        )
+        .unwrap());
+        assert!(!verify_batch(
+            &[kp.public_key, kp2.public_key],
+            &[message, b"tampered".to_vec()],
+            &[sig.clone(), sig],
+        )
+        .unwrap());
+        assert!(verify_batch(&[], &[], &[]).is_err());
     }
 }

@@ -4,6 +4,10 @@ set -euo pipefail
 args=()
 for arg in "$@"; do
     [[ $arg == --target=* ]] && continue
+    if [[ $arg == -march=armv8-a+* ]]; then
+        args+=("-mcpu=generic+${arg#-march=armv8-a+}")
+        continue
+    fi
     args+=("$arg")
 done
 

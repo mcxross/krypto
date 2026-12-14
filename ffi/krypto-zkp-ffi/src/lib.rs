@@ -65,9 +65,66 @@ impl From<&Bn254PreparedVerifyingKeyBytes> for groth16::Bn254PreparedVerifyingKe
     }
 }
 
+/// Stateful BN254 Groth16 verifier caching parsed curve points and G2 Miller-loop
+/// precomputations in memory across repeated verifications.
+#[derive(uniffi::Object)]
+pub struct Bn254Groth16Verifier {
+    inner: groth16::Bn254Groth16Verifier,
+}
+
+#[uniffi::export]
+impl Bn254Groth16Verifier {
+    #[uniffi::constructor]
+    pub fn from_verifying_key(verifying_key: Vec<u8>) -> Result<Self, KryptoZkpError> {
+        Ok(Self {
+            inner: groth16::Bn254Groth16Verifier::from_verifying_key(&verifying_key)?,
+        })
+    }
+
+    #[uniffi::constructor]
+    pub fn from_components(
+        alpha_g1: Vec<u8>,
+        beta_g2: Vec<u8>,
+        gamma_g2: Vec<u8>,
+        delta_g2: Vec<u8>,
+        gamma_abc_g1: Vec<Vec<u8>>,
+    ) -> Result<Self, KryptoZkpError> {
+        Ok(Self {
+            inner: groth16::Bn254Groth16Verifier::from_components(
+                &alpha_g1,
+                &beta_g2,
+                &gamma_g2,
+                &delta_g2,
+                &gamma_abc_g1,
+            )?,
+        })
+    }
+
+    #[uniffi::constructor]
+    pub fn from_prepared_bytes(
+        prepared_key: Bn254PreparedVerifyingKeyBytes,
+    ) -> Result<Self, KryptoZkpError> {
+        let key: groth16::Bn254PreparedVerifyingKeyBytes = (&prepared_key).into();
+        Ok(Self {
+            inner: groth16::Bn254Groth16Verifier::from_prepared_bytes(&key)?,
+        })
+    }
+
+    pub fn verify(&self, public_inputs: Vec<u8>, proof: Vec<u8>) -> Result<bool, KryptoZkpError> {
+        Ok(self.inner.verify(&public_inputs, &proof)?)
+    }
+}
+
 #[uniffi::export]
 pub fn bn254_poseidon_hash(inputs: Vec<Vec<u8>>) -> Result<Vec<u8>, KryptoZkpError> {
     Ok(poseidon::poseidon_hash(&inputs)?)
+}
+
+#[uniffi::export]
+pub fn bn254_poseidon_hash_batch(
+    batches: Vec<Vec<Vec<u8>>>,
+) -> Result<Vec<Vec<u8>>, KryptoZkpError> {
+    Ok(poseidon::poseidon_hash_batch(&batches)?)
 }
 
 #[uniffi::export]

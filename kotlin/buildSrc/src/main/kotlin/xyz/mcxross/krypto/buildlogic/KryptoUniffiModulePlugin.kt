@@ -176,6 +176,11 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
       sourceSets.named("main") {
         manifest.srcFile("src/androidMain/AndroidManifest.xml")
       }
+      packaging {
+        jniLibs {
+          useLegacyPackaging = false
+        }
+      }
     }
 
     project.extensions.configure<CargoExtension> {

@@ -3,15 +3,20 @@
 
 //! BIP-39 mnemonics, hardened SLIP-0010 (Ed25519 & ML-DSA-65), and BIP-32 (secp256k1 / secp256r1).
 
-use bip39::{Language, Mnemonic};
+#[cfg(feature = "secp256k1")]
 use k256::elliptic_curve::sec1::ToEncodedPoint;
+#[cfg(feature = "secp256k1")]
 use k256::elliptic_curve::{NonZeroScalar, PrimeField};
+#[cfg(feature = "secp256k1")]
 use k256::{FieldBytes as K256FieldBytes, PublicKey as K256PublicKey, Scalar as K256Scalar};
 use krypto_error::{KryptoError, KryptoResult};
+#[cfg(feature = "secp256k1")]
 use subtle::CtOption;
 use zeroize::Zeroize;
 
+use crate::bip39;
 use crate::kdf::hmac_sha512;
+#[cfg(all(feature = "ed25519", feature = "secp256k1", feature = "secp256r1"))]
 use crate::{ed25519, secp256k1, secp256r1, KeyPairBytes};
 
 pub const SLIP10_MIN_SEED_LENGTH: usize = 16;
@@ -39,18 +44,6 @@ impl Drop for Slip10Node {
         self.secret.zeroize();
         self.chain_code.zeroize();
     }
-}
-
-fn ensure_mnemonic_word_count(word_count: usize) -> KryptoResult<usize> {
-    if (12..=24).contains(&word_count) && word_count.is_multiple_of(3) {
-        Ok(word_count)
-    } else {
-        Err(KryptoError::InvalidInput)
-    }
-}
-
-fn parse_mnemonic(phrase: &str) -> KryptoResult<Mnemonic> {
-    Mnemonic::parse_in_normalized(Language::English, phrase).map_err(|_| KryptoError::InvalidInput)
 }
 
 pub fn parse_derivation_path(path: &str) -> KryptoResult<Vec<(u32, bool)>> {
@@ -135,10 +128,12 @@ pub fn slip10_derive_path(
     slip10_derive_hardened(master_key, seed, &indexes)
 }
 
+#[cfg(feature = "secp256k1")]
 fn ct_option_to_result<T>(value: CtOption<T>) -> KryptoResult<T> {
     Option::<T>::from(value).ok_or(KryptoError::InvalidInput)
 }
 
+#[cfg(feature = "secp256k1")]
 fn bip32_master_key(seed: &[u8]) -> KryptoResult<(K256Scalar, [u8; 32])> {
     let mut i = hmac_sha512(b"Bitcoin seed", seed)?;
     let mut il_bytes = [0u8; 32];
@@ -151,6 +146,7 @@ fn bip32_master_key(seed: &[u8]) -> KryptoResult<(K256Scalar, [u8; 32])> {
     Ok((scalar, chaincode))
 }
 
+#[cfg(feature = "secp256k1")]
 fn bip32_derive_child(
     parent_key: K256Scalar,
     chaincode: [u8; 32],
@@ -187,6 +183,7 @@ fn bip32_derive_child(
     Ok((child_key, child_chaincode))
 }
 
+#[cfg(feature = "secp256k1")]
 fn bip32_derive_private_key(seed: &[u8], path: &str) -> KryptoResult<Vec<u8>> {
     let steps = parse_derivation_path(path)?;
     let (mut key, mut chaincode) = bip32_master_key(seed)?;
@@ -201,29 +198,25 @@ fn bip32_derive_private_key(seed: &[u8], path: &str) -> KryptoResult<Vec<u8>> {
 }
 
 pub fn generate(word_count: u32) -> KryptoResult<String> {
-    let count = ensure_mnemonic_word_count(word_count as usize)?;
-    let mnemonic =
-        Mnemonic::generate_in(Language::English, count).map_err(|_| KryptoError::InvalidInput)?;
-    Ok(mnemonic.to_string())
+    bip39::generate_english(word_count as usize)
 }
 
 pub fn validate(phrase: &str) -> bool {
-    Mnemonic::parse_in_normalized(Language::English, phrase).is_ok()
+    bip39::parse_english_normalized(phrase).is_ok()
 }
 
 pub fn to_seed(phrase: &str, passphrase: &str) -> KryptoResult<Vec<u8>> {
-    let mnemonic = parse_mnemonic(phrase)?;
-    Ok(mnemonic.to_seed(passphrase).to_vec())
+    Ok(bip39::to_seed(phrase, passphrase)?.to_vec())
 }
 
+#[cfg(all(feature = "ed25519", feature = "secp256k1", feature = "secp256r1"))]
 pub fn derive_private_key(
     phrase: &str,
     passphrase: &str,
     scheme: SignatureScheme,
     path: &str,
 ) -> KryptoResult<Vec<u8>> {
-    let mnemonic = parse_mnemonic(phrase)?;
-    let mut seed = mnemonic.to_seed(passphrase);
+    let mut seed = bip39::to_seed(phrase, passphrase)?;
     let result = match scheme {
         SignatureScheme::Ed25519 => {
             slip10_derive_path(ED25519_SLIP10_MASTER_KEY, &seed, path).map(|n| n.secret.to_vec())
@@ -239,6 +232,7 @@ pub fn derive_private_key(
     result
 }
 
+#[cfg(all(feature = "ed25519", feature = "secp256k1", feature = "secp256r1"))]
 pub fn derive_public_key(
     phrase: &str,
     passphrase: &str,
@@ -256,6 +250,7 @@ pub fn derive_public_key(
     }
 }
 
+#[cfg(all(feature = "ed25519", feature = "secp256k1", feature = "secp256r1"))]
 pub fn derive_keypair(
     phrase: &str,
     passphrase: &str,
@@ -279,7 +274,7 @@ pub fn derive_keypair(
     })
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "ed25519", feature = "secp256k1", feature = "secp256r1"))]
 mod tests {
     use super::*;
 

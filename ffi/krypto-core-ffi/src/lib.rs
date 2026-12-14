@@ -95,6 +95,15 @@ pub fn ed25519_verify(
     Ok(ed25519::verify(&public_key, &message, &signature)?)
 }
 
+#[uniffi::export]
+pub fn ed25519_verify_batch(
+    public_keys: Vec<Vec<u8>>,
+    messages: Vec<Vec<u8>>,
+    signatures: Vec<Vec<u8>>,
+) -> Result<bool, KryptoCoreError> {
+    Ok(ed25519::verify_batch(&public_keys, &messages, &signatures)?)
+}
+
 // --- Secp256k1 ---
 
 #[uniffi::export]

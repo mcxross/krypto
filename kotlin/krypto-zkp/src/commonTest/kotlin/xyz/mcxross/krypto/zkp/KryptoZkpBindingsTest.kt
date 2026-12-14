@@ -1,6 +1,7 @@
 package xyz.mcxross.krypto.zkp
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -30,7 +31,20 @@ class KryptoZkpBindingsTest {
           "9a1817447a60199e51453274f217362acfe962966b4cf63d4190d6e7f5c05c11".hexToBytes()
         )
     )
+    val batch = bn254PoseidonHashBatch(listOf(listOf(one), listOf(one, two)))
+    assertEquals(2, batch.size)
+    assertTrue(
+      batch[0].contentEquals(
+        "33018202c57d898b84338b16d1a4960e133c6a4d656cfec1bd62a9ea00611729".hexToBytes()
+      )
+    )
+    assertTrue(
+      batch[1].contentEquals(
+        "9a1817447a60199e51453274f217362acfe962966b4cf63d4190d6e7f5c05c11".hexToBytes()
+      )
+    )
     assertFailsWith<KryptoZkpException> { bn254PoseidonHash(emptyList()) }
+    assertFailsWith<KryptoZkpException> { bn254PoseidonHashBatch(emptyList()) }
     assertFailsWith<KryptoZkpException> { bn254PoseidonHash(listOf(ByteArray(31))) }
     assertFailsWith<KryptoZkpException> {
       bn254PoseidonHash(listOf(ByteArray(32) { 0xff.toByte() }))
@@ -61,14 +75,13 @@ class KryptoZkpBindingsTest {
       "537a1b8ba0fc0f2b456c59769a58f22fbf9228311f5cc9070e7358e28c51d2033984c58d47b747c7e07bc87520f14e19029042259a21a910040b87533bf3c32613261dbeffd2913f3627895532b49e9cf623fdfa94e4ef9c040086b397ad640c54c165811c46fa50a880a7b8616d2165848b8f631db25b1b1ebf7fe021f4a11a"
         .hexToBytes()
 
+    val verifier = Bn254Groth16Verifier.fromPreparedBytes(preparedKey)
+    assertTrue(verifier.verify(publicInputs, proof))
     assertTrue(bn254VerifyGroth16(preparedKey, publicInputs, proof))
-    assertFalse(
-      bn254VerifyGroth16(
-        preparedKey,
-        publicInputs.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() },
-        proof,
-      )
-    )
+    val tamperedInputs = publicInputs.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() }
+    assertFalse(verifier.verify(tamperedInputs, proof))
+    assertFalse(bn254VerifyGroth16(preparedKey, tamperedInputs, proof))
+    assertFailsWith<KryptoZkpException> { verifier.verify(ByteArray(31), proof) }
     assertFailsWith<KryptoZkpException> {
       bn254VerifyGroth16(preparedKey, ByteArray(31), proof)
     }

@@ -4,6 +4,7 @@
 //! BN254 Groth16 verifying-key preparation and proof verification.
 
 use std::ops::Neg;
+use std::sync::Arc;
 
 use ark_bn254::{Bn254, Fq12, Fr, G1Affine, G2Affine};
 use ark_ec::bn::G2Prepared;
@@ -31,12 +32,77 @@ pub struct Bn254PreparedVerifyingKeyBytes {
     pub delta_g2_neg_pc: Vec<u8>,
 }
 
+/// Reusable BN254 Groth16 verifier that caches parsed curve points and G2 Miller-loop
+/// precomputations in memory across multiple verifications.
+#[derive(Clone)]
+pub struct Bn254Groth16Verifier {
+    pvk: Arc<ArkPreparedVerifyingKey<Bn254>>,
+}
+
+const _: fn() = || {
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<Bn254Groth16Verifier>();
+};
+
 fn deserialize_g1(bytes: &[u8]) -> KryptoResult<G1Affine> {
     G1Affine::deserialize_compressed(bytes).map_err(|_| KryptoError::InvalidInput)
 }
 
 fn deserialize_g2(bytes: &[u8]) -> KryptoResult<G2Affine> {
     G2Affine::deserialize_compressed(bytes).map_err(|_| KryptoError::InvalidInput)
+}
+
+fn parse_verifying_key(verifying_key: &[u8]) -> KryptoResult<ArkVerifyingKey<Bn254>> {
+    if verifying_key.is_empty() {
+        return Err(KryptoError::InvalidInput);
+    }
+    if verifying_key.len() > MAX_VERIFYING_KEY_BYTES {
+        return Err(KryptoError::InputTooLong(MAX_VERIFYING_KEY_BYTES as u64));
+    }
+    ArkVerifyingKey::<Bn254>::deserialize_compressed(verifying_key)
+        .map_err(|_| KryptoError::InvalidInput)
+}
+
+fn parse_verifying_key_components(
+    alpha_g1: &[u8],
+    beta_g2: &[u8],
+    gamma_g2: &[u8],
+    delta_g2: &[u8],
+    gamma_abc_g1: &[Vec<u8>],
+) -> KryptoResult<ArkVerifyingKey<Bn254>> {
+    ensure_len(alpha_g1.len(), G1_SIZE)?;
+    ensure_len(beta_g2.len(), G2_SIZE)?;
+    ensure_len(gamma_g2.len(), G2_SIZE)?;
+    ensure_len(delta_g2.len(), G2_SIZE)?;
+    if gamma_abc_g1.is_empty() || gamma_abc_g1.len() > 1024 {
+        return Err(KryptoError::InvalidInput);
+    }
+    if gamma_abc_g1.iter().any(|point| point.len() != G1_SIZE) {
+        return Err(KryptoError::InputLengthWrong(G1_SIZE as u64));
+    }
+
+    Ok(ArkVerifyingKey::<Bn254> {
+        alpha_g1: deserialize_g1(alpha_g1)?,
+        beta_g2: deserialize_g2(beta_g2)?,
+        gamma_g2: deserialize_g2(gamma_g2)?,
+        delta_g2: deserialize_g2(delta_g2)?,
+        gamma_abc_g1: gamma_abc_g1
+            .iter()
+            .map(|point| deserialize_g1(point))
+            .collect::<KryptoResult<Vec<_>>>()?,
+    })
+}
+
+fn build_ark_pvk_from_vk(vk: ArkVerifyingKey<Bn254>) -> ArkPreparedVerifyingKey<Bn254> {
+    let alpha_g1_beta_g2 = Bn254::pairing(vk.alpha_g1, vk.beta_g2).0;
+    let gamma_g2_neg_pc = G2Prepared::from(&vk.gamma_g2.neg());
+    let delta_g2_neg_pc = G2Prepared::from(&vk.delta_g2.neg());
+    ArkPreparedVerifyingKey {
+        vk,
+        alpha_g1_beta_g2,
+        gamma_g2_neg_pc,
+        delta_g2_neg_pc,
+    }
 }
 
 fn serialize_ark_pvk(vk: &ArkVerifyingKey<Bn254>) -> KryptoResult<Bn254PreparedVerifyingKeyBytes> {
@@ -72,20 +138,83 @@ fn serialize_ark_pvk(vk: &ArkVerifyingKey<Bn254>) -> KryptoResult<Bn254PreparedV
     })
 }
 
+impl Bn254Groth16Verifier {
+    pub fn from_verifying_key(verifying_key: &[u8]) -> KryptoResult<Self> {
+        let vk = parse_verifying_key(verifying_key)?;
+        Ok(Self {
+            pvk: Arc::new(build_ark_pvk_from_vk(vk)),
+        })
+    }
+
+    pub fn from_components(
+        alpha_g1: &[u8],
+        beta_g2: &[u8],
+        gamma_g2: &[u8],
+        delta_g2: &[u8],
+        gamma_abc_g1: &[Vec<u8>],
+    ) -> KryptoResult<Self> {
+        let vk = parse_verifying_key_components(alpha_g1, beta_g2, gamma_g2, delta_g2, gamma_abc_g1)?;
+        Ok(Self {
+            pvk: Arc::new(build_ark_pvk_from_vk(vk)),
+        })
+    }
+
+    pub fn from_prepared_bytes(prepared_key: &Bn254PreparedVerifyingKeyBytes) -> KryptoResult<Self> {
+        if prepared_key.gamma_abc_g1.is_empty()
+            || !prepared_key.gamma_abc_g1.len().is_multiple_of(G1_SIZE)
+        {
+            return Err(KryptoError::InvalidInput);
+        }
+        let mut vk_gamma_abc_g1 = Vec::with_capacity(prepared_key.gamma_abc_g1.len() / G1_SIZE);
+        for chunk in prepared_key.gamma_abc_g1.chunks(G1_SIZE) {
+            vk_gamma_abc_g1.push(deserialize_g1(chunk)?);
+        }
+        let alpha_g1_beta_g2 =
+            Fq12::deserialize_compressed(prepared_key.alpha_g1_beta_g2.as_slice())
+                .map_err(|_| KryptoError::InvalidInput)?;
+        let gamma_g2_neg = deserialize_g2(&prepared_key.gamma_g2_neg_pc)?;
+        let delta_g2_neg = deserialize_g2(&prepared_key.delta_g2_neg_pc)?;
+
+        let mut ark_pvk = ArkPreparedVerifyingKey::default();
+        ark_pvk.vk.gamma_abc_g1 = vk_gamma_abc_g1;
+        ark_pvk.alpha_g1_beta_g2 = alpha_g1_beta_g2;
+        ark_pvk.gamma_g2_neg_pc = G2Prepared::from(&gamma_g2_neg);
+        ark_pvk.delta_g2_neg_pc = G2Prepared::from(&delta_g2_neg);
+
+        Ok(Self {
+            pvk: Arc::new(ark_pvk),
+        })
+    }
+
+    pub fn verify(&self, public_inputs: &[u8], proof: &[u8]) -> KryptoResult<bool> {
+        if public_inputs.len() > MAX_PUBLIC_INPUT_BYTES {
+            return Err(KryptoError::InputTooLong(MAX_PUBLIC_INPUT_BYTES as u64));
+        }
+        if !public_inputs.len().is_multiple_of(SCALAR_SIZE) {
+            return Err(KryptoError::InputLengthWrong(SCALAR_SIZE as u64));
+        }
+        ensure_len(proof.len(), COMPRESSED_PROOF_BYTES)?;
+
+        let ark_proof = ArkProof::<Bn254>::deserialize_compressed(proof)
+            .map_err(|_| KryptoError::InvalidInput)?;
+        let mut inputs = Vec::with_capacity(public_inputs.len() / SCALAR_SIZE);
+        for chunk in public_inputs.chunks(SCALAR_SIZE) {
+            let fr = Fr::deserialize_compressed(chunk).map_err(|_| KryptoError::InvalidInput)?;
+            inputs.push(fr);
+        }
+
+        Groth16::<Bn254>::verify_with_processed_vk(&self.pvk, &inputs, &ark_proof)
+            .map_err(|e| KryptoError::General(e.to_string()))
+    }
+}
+
 /// Converts a compressed Arkworks BN254 Groth16 verifying key into verification-only bytes.
 pub fn prepare_verifying_key(verifying_key: &[u8]) -> KryptoResult<Bn254PreparedVerifyingKeyBytes> {
-    if verifying_key.is_empty() {
-        return Err(KryptoError::InvalidInput);
-    }
-    if verifying_key.len() > MAX_VERIFYING_KEY_BYTES {
-        return Err(KryptoError::InputTooLong(MAX_VERIFYING_KEY_BYTES as u64));
-    }
-    let vk = ArkVerifyingKey::<Bn254>::deserialize_compressed(verifying_key)
-        .map_err(|_| KryptoError::InvalidInput)?;
+    let vk = parse_verifying_key(verifying_key)?;
     serialize_ark_pvk(&vk)
 }
 
-/// Prepares an Aptos on-chain BN254 Groth16 verifying key from its compressed point fields.
+/// Prepares an on-chain BN254 Groth16 verifying key from its compressed point fields.
 pub fn prepare_verifying_key_components(
     alpha_g1: &[u8],
     beta_g2: &[u8],
@@ -93,27 +222,7 @@ pub fn prepare_verifying_key_components(
     delta_g2: &[u8],
     gamma_abc_g1: &[Vec<u8>],
 ) -> KryptoResult<Bn254PreparedVerifyingKeyBytes> {
-    ensure_len(alpha_g1.len(), G1_SIZE)?;
-    ensure_len(beta_g2.len(), G2_SIZE)?;
-    ensure_len(gamma_g2.len(), G2_SIZE)?;
-    ensure_len(delta_g2.len(), G2_SIZE)?;
-    if gamma_abc_g1.is_empty() || gamma_abc_g1.len() > 1024 {
-        return Err(KryptoError::InvalidInput);
-    }
-    if gamma_abc_g1.iter().any(|point| point.len() != G1_SIZE) {
-        return Err(KryptoError::InputLengthWrong(G1_SIZE as u64));
-    }
-
-    let vk = ArkVerifyingKey::<Bn254> {
-        alpha_g1: deserialize_g1(alpha_g1)?,
-        beta_g2: deserialize_g2(beta_g2)?,
-        gamma_g2: deserialize_g2(gamma_g2)?,
-        delta_g2: deserialize_g2(delta_g2)?,
-        gamma_abc_g1: gamma_abc_g1
-            .iter()
-            .map(|point| deserialize_g1(point))
-            .collect::<KryptoResult<Vec<_>>>()?,
-    };
+    let vk = parse_verifying_key_components(alpha_g1, beta_g2, gamma_g2, delta_g2, gamma_abc_g1)?;
     serialize_ark_pvk(&vk)
 }
 
@@ -123,42 +232,7 @@ pub fn verify_groth16(
     public_inputs: &[u8],
     proof: &[u8],
 ) -> KryptoResult<bool> {
-    if public_inputs.len() > MAX_PUBLIC_INPUT_BYTES {
-        return Err(KryptoError::InputTooLong(MAX_PUBLIC_INPUT_BYTES as u64));
-    }
-    if !public_inputs.len().is_multiple_of(SCALAR_SIZE) {
-        return Err(KryptoError::InputLengthWrong(SCALAR_SIZE as u64));
-    }
-    ensure_len(proof.len(), COMPRESSED_PROOF_BYTES)?;
-
-    if !prepared_key.gamma_abc_g1.len().is_multiple_of(G1_SIZE) {
-        return Err(KryptoError::InvalidInput);
-    }
-    let mut vk_gamma_abc_g1 = Vec::with_capacity(prepared_key.gamma_abc_g1.len() / G1_SIZE);
-    for chunk in prepared_key.gamma_abc_g1.chunks(G1_SIZE) {
-        vk_gamma_abc_g1.push(deserialize_g1(chunk)?);
-    }
-    let alpha_g1_beta_g2 = Fq12::deserialize_compressed(prepared_key.alpha_g1_beta_g2.as_slice())
-        .map_err(|_| KryptoError::InvalidInput)?;
-    let gamma_g2_neg = deserialize_g2(&prepared_key.gamma_g2_neg_pc)?;
-    let delta_g2_neg = deserialize_g2(&prepared_key.delta_g2_neg_pc)?;
-
-    let mut ark_pvk = ArkPreparedVerifyingKey::default();
-    ark_pvk.vk.gamma_abc_g1 = vk_gamma_abc_g1;
-    ark_pvk.alpha_g1_beta_g2 = alpha_g1_beta_g2;
-    ark_pvk.gamma_g2_neg_pc = G2Prepared::from(&gamma_g2_neg);
-    ark_pvk.delta_g2_neg_pc = G2Prepared::from(&delta_g2_neg);
-
-    let ark_proof =
-        ArkProof::<Bn254>::deserialize_compressed(proof).map_err(|_| KryptoError::InvalidInput)?;
-    let mut inputs = Vec::with_capacity(public_inputs.len() / SCALAR_SIZE);
-    for chunk in public_inputs.chunks(SCALAR_SIZE) {
-        let fr = Fr::deserialize_compressed(chunk).map_err(|_| KryptoError::InvalidInput)?;
-        inputs.push(fr);
-    }
-
-    Groth16::<Bn254>::verify_with_processed_vk(&ark_pvk, &inputs, &ark_proof)
-        .map_err(|e| KryptoError::General(e.to_string()))
+    Bn254Groth16Verifier::from_prepared_bytes(prepared_key)?.verify(public_inputs, proof)
 }
 
 #[cfg(test)]
@@ -190,7 +264,7 @@ mod tests {
     }
 
     #[test]
-    fn groth16_prepare_and_verify_roundtrip() {
+    fn groth16_prepare_verifier_and_verify_roundtrip() {
         let rng = &mut thread_rng();
         let circuit = DummyCircuit {
             a: Some(Fr::rand(rng)),
@@ -203,6 +277,7 @@ mod tests {
         let mut vk_bytes = Vec::new();
         vk.serialize_compressed(&mut vk_bytes).unwrap();
         let prepared = prepare_verifying_key(&vk_bytes).unwrap();
+        let verifier = Bn254Groth16Verifier::from_verifying_key(&vk_bytes).unwrap();
 
         let mut public_input_bytes = Vec::new();
         public_input.serialize_compressed(&mut public_input_bytes).unwrap();
@@ -212,9 +287,10 @@ mod tests {
         proof.c.serialize_compressed(&mut proof_bytes).unwrap();
         assert_eq!(proof_bytes.len(), 128);
 
+        assert!(verifier.verify(&public_input_bytes, &proof_bytes).unwrap());
         assert!(verify_groth16(&prepared, &public_input_bytes, &proof_bytes).unwrap());
         public_input_bytes[0] ^= 1;
-        assert!(!verify_groth16(&prepared, &public_input_bytes, &proof_bytes).unwrap());
+        assert!(!verifier.verify(&public_input_bytes, &proof_bytes).unwrap());
     }
 
     #[test]
@@ -228,6 +304,8 @@ mod tests {
         let public_inputs = hex::decode("7b00000000000000000000000000000000000000000000000000000000000000c801000000000000000000000000000000000000000000000000000000000000").unwrap();
         let proof = hex::decode("537a1b8ba0fc0f2b456c59769a58f22fbf9228311f5cc9070e7358e28c51d2033984c58d47b747c7e07bc87520f14e19029042259a21a910040b87533bf3c32613261dbeffd2913f3627895532b49e9cf623fdfa94e4ef9c040086b397ad640c54c165811c46fa50a880a7b8616d2165848b8f631db25b1b1ebf7fe021f4a11a").unwrap();
 
+        let verifier = Bn254Groth16Verifier::from_prepared_bytes(&prepared).unwrap();
+        assert!(verifier.verify(&public_inputs, &proof).unwrap());
         assert!(verify_groth16(&prepared, &public_inputs, &proof).unwrap());
     }
 }

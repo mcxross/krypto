@@ -24,7 +24,7 @@ repository = "https://github.com/mcxross/mcxross-crypto"
 [workspace.dependencies]
 # Internal workspace crates
 krypto-error = { path = "crates/krypto-error" }
-krypto-core = { path = "crates/krypto-core" }
+krypto-core = { path = "crates/krypto-core", default-features = false }
 krypto-pq = { path = "crates/krypto-pq" }
 krypto-ibe = { path = "crates/krypto-ibe" }
 krypto-zkp = { path = "crates/krypto-zkp" }
@@ -32,7 +32,6 @@ krypto-confidential = { path = "crates/krypto-confidential" }
 
 # Core / classical cryptography (pure Rust)
 aes-gcm = "0.10.3"
-bip39 = { version = "1.2.0", features = ["rand"] }
 blake2 = "0.10.6"
 ecdsa = { version = "0.16.9", default-features = false, features = ["signing", "verifying"] }
 ed25519-consensus = "2.1.0"
@@ -40,7 +39,6 @@ hex = "0.4.3"
 hkdf = "0.12.4"
 hmac = "0.12.1"
 k256 = { version = "0.13.4", features = ["ecdsa", "arithmetic", "sha256"] }
-once_cell = "1.21.4"
 p256 = { version = "0.13.2", features = ["ecdsa", "arithmetic"] }
 rand = "0.8.5"
 rand_core = "0.6.4"
@@ -48,6 +46,7 @@ sha2 = "0.10.9"
 sha3 = "0.10.8"
 subtle = "2.6.1"
 thiserror = "1.0.69"
+unicode-normalization = "0.1.25"
 zeroize = "1.8.2"
 
 # Post-quantum (ML-DSA-65)
@@ -60,12 +59,9 @@ blst = { version = "0.3.16", features = ["no-threads"] }
 ark-bn254 = "0.4.0"
 ark-ec = "0.4.2"
 ark-ff = "0.4.2"
-ark-groth16 = "0.4.0"
+ark-groth16 = { version = "0.4.0", default-features = false, features = ["std"] }
 ark-serialize = "0.4.2"
 ark-snark = "0.4.0"
-byte-slice-cast = "1.2.3"
-ff = { version = "0.13.1", features = ["derive"] }
-neptune = { version = "13.0.0", default-features = false }
 
 # Batch Encryption & Confidential Assets
 aptos-ark-bls12-381 = { package = "ark-bls12-381", version = "0.5.0", features = ["curve"] }
@@ -77,8 +73,8 @@ bulletproofs = "4.0.0"
 curve25519-dalek-ng = "4.1.1"
 merlin = "3.0.0"
 
-# UniFFI
-uniffi = "0.29.5"
+# UniFFI (disable default cargo-metadata tooling feature for lean runtime targets)
+uniffi = { version = "0.29.5", default-features = false }
 
 # Mobile-first release profile: optimize overall size with full speed on hot math crates.
 [profile.release]
@@ -87,6 +83,24 @@ lto = "fat"
 codegen-units = 1
 panic = "abort"
 strip = "symbols"
+
+[profile.release.package.aes]
+opt-level = 3
+
+[profile.release.package.ghash]
+opt-level = 3
+
+[profile.release.package.polyval]
+opt-level = 3
+
+[profile.release.package.sha2]
+opt-level = 3
+
+[profile.release.package.sha3]
+opt-level = 3
+
+[profile.release.package.blake2]
+opt-level = 3
 
 [profile.release.package.blst]
 opt-level = 3

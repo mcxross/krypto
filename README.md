@@ -8,11 +8,11 @@ Each module compiles its own independent Rust crate and UniFFI C ABI surface, al
 
 | Maven Coordinate (`xyz.mcxross.krypto`) | Kotlin Namespace | Scope | Android `arm64-v8a` `.so` | iOS `arm64` `.a` (localized) | macOS `arm64` `.dylib` |
 | --- | --- | --- | --- | --- | --- |
-| `krypto-core` | `xyz.mcxross.krypto.core` | Ed25519, secp256k1 (EIP-712/Keccak & SHA-256/SHA3 recovery), secp256r1 (low-S normalized & recovery), **AES-256-GCM**, SHA-256/512, SHA3-256/512, BLAKE2b-256, Keccak-256, HMAC/HKDF-SHA3-256, BIP-39 / SLIP-0010 / BIP-32, CSPRNG | 1.1M | 1.3M | 876K |
-| `krypto-pq` | `xyz.mcxross.krypto.pq` | Post-quantum FIPS 204 **ML-DSA-65** (`mldsa-native` SIMD on `aarch64`/`x86_64`, portable C on 32-bit), `MlDsa65Signer`, Sui SLIP-0010 & address derivation | 861K | 1.0M | 658K |
-| `krypto-ibe` | `xyz.mcxross.krypto.ibe` | BLS12-381 Boneh–Franklin **IBE** (`IbeScheme` handle with `SuiSeal` preset & custom DST configs), key-server PoP verification, and BLS12-381 G1 ElGamal (`blst`) | 411K | 613K | 401K |
-| `krypto-zkp` | `xyz.mcxross.krypto.zkp` | BN254 Poseidon hash (`neptune`, GPU features disabled) & Groth16 verification (zero HTTP/TLS bloat) | 1.7M | 2.7M | 1.6M |
-| `krypto-confidential` | `xyz.mcxross.krypto.confidential` | Pairing-based threshold **Batch Encryption** (`BatchEncryptor` with `Aptos` preset & custom configs) and **Confidential Assets** (`ConfidentialAssetScheme`: Twisted Ed25519/ElGamal, BSGS DLog, Bulletproofs range proofs, Sigma protocols) | 730K | 912K | 700K |
+| `krypto-core` | `xyz.mcxross.krypto.core` | Ed25519 (strict ZIP-215 + batch verify), secp256k1 (EIP-712/Keccak & SHA-256/SHA3 recovery), secp256r1 (low-S normalized & recovery), **AES-256-GCM**, SHA-256/512, SHA3-256/512, BLAKE2b-256, Keccak-256, HMAC/HKDF-SHA3-256, zero-reloc English BIP-39 / SLIP-0010 / BIP-32, CSPRNG | 790K | 911K | 747K |
+| `krypto-pq` | `xyz.mcxross.krypto.pq` | Post-quantum FIPS 204 **ML-DSA-65** (`mldsa-native` SIMD on `aarch64`/`x86_64`, portable C on 32-bit), `MlDsa65Signer`, `mldsa65VerifyBatch`, Sui SLIP-0010 & address derivation | 557K | 674K | 530K |
+| `krypto-ibe` | `xyz.mcxross.krypto.ibe` | BLS12-381 Boneh–Franklin **IBE** (`IbeScheme` handle with `SuiSeal` preset & custom DST configs), key-server PoP verification, and BLS12-381 G1/G2 ElGamal (`blst`) | 402K | 613K | 401K |
+| `krypto-zkp` | `xyz.mcxross.krypto.zkp` | Pure `ark-bn254` Grain-LFSR/Cauchy **Poseidon** hash (+ `bn254PoseidonHashBatch`) & stateful `Bn254Groth16Verifier` (no `neptune`/`rayon`/HTTP bloat) | 418K | 540K | 416K |
+| `krypto-confidential` | `xyz.mcxross.krypto.confidential` | Pairing-based threshold **Batch Encryption** (`BatchEncryptor` with `Aptos` preset & custom configs) and **Confidential Assets** (`ConfidentialAssetScheme`: Twisted Ed25519/ElGamal, BSGS DLog, Bulletproofs range proofs, Sigma protocols) | 730K | 911K | 684K |
 
 ## Gradle Usage
 
@@ -82,9 +82,14 @@ val customConfidential = ConfidentialAssetScheme.fromConfig(
 
 ## Mobile Optimizations
 
-- **Zero networking / async-runtime bloat:** No `reqwest`, `hyper`, `tokio`, or `rustls` dependencies anywhere in the workspace.
-- **Size-first release profile (`Cargo.toml`):** `opt-level = "s"`, `lto = "fat"`, `codegen-units = 1`, `panic = "abort"`, and `strip = "symbols"`, with `opt-level = 3` overrides on hot cryptographic crates (`blst`, `mysten-mldsa-native-rs`, `ark-*`, `bulletproofs`, `curve25519-dalek-ng`, `k256`, `p256`).
-- **Android 15+ 16 KB ELF page alignment (`.cargo/config.toml`):** Both `aarch64-linux-android` and `x86_64-linux-android` link with `-Wl,-z,max-page-size=16384`, verified with `llvm-readelf -l` (`LOAD ... Align 0x4000`).
+- **Zero networking / async-runtime bloat:** No `reqwest`, `hyper`, `tokio`, `rayon`, or `rustls` dependencies, and `uniffi` disables default `cargo-metadata` tooling.
+- **ARMv8 hardware crypto extensions:** Enables `--cfg aes_armv8`, `--cfg polyval_armv8`, and `sha2` `asm` intrinsics on `aarch64` targets with safe runtime `cpufeatures` detection and software fallback.
+- **Size-first release profile (`Cargo.toml`):** `opt-level = "s"`, `lto = "fat"`, `codegen-units = 1`, `panic = "abort"`, and `strip = "symbols"`, with `opt-level = 3` overrides on hot math/cipher/hash crates (`aes`, `ghash`, `polyval`, `sha2`, `sha3`, `blake2`, `blst`, `mysten-mldsa-native-rs`, `ark-*`, `bulletproofs`, `curve25519-dalek-ng`, `k256`, `p256`).
+- **Lean, relocation-free cryptography:**
+  - `krypto-core` uses a flat `.rodata` English BIP-39 wordlist with compile-time `u16` offsets (**zero** dynamic pointer relocations) and feature-gates internal dependencies so `krypto-pq` and `krypto-confidential` compile only the primitives they use.
+  - `krypto-zkp` implements Grain-LFSR/Cauchy BN254 Poseidon purely on `ark-bn254` (eliminating `neptune` / `bellpepper` / `ff` / `pasta_curves`) and caches parsed Groth16 precomputations in `Bn254Groth16Verifier`.
+  - Batch FFI helpers (`ed25519VerifyBatch`, `mldsa65VerifyBatch`, `bn254PoseidonHashBatch`) amortize JVM/Android JNA crossings.
+- **Android 15+ 16 KB ELF alignment & LLD tuning (`.cargo/config.toml` + `ffi/uniffi-exports.map`):** Links with `-Wl,-z,max-page-size=16384` (verified via `llvm-readelf -l` at `Align 0x4000`), `-Wl,--gc-sections`, `-Wl,--icf=safe`, `-Wl,--pack-dyn-relocs=android` (`minSdk >= 24`), `useLegacyPackaging = false` in Android AARs, and a `cdylib` `--version-script` exporting only `uniffi_*` and `ffi_*` symbols.
 - **Composable Apple static linking (`AppleStaticLibLocalizer`):**
   - Each module's Apple `.a` is relinked with `ld -r -S -exported_symbols_list ... -u ...` so only that module's `_(uniffi|ffi)_<crate>_*` entrypoints remain global, eliminating Rust `std`/`alloc`/`compiler_builtins` duplicate symbols across modules.
   - Dead `panic = "abort"` unwind sections (`__TEXT,__eh_frame`, `__LD,__compact_unwind`, `__TEXT,__gcc_except_tab`) are stripped from the relinked Rust object via `rust-objcopy`, keeping Kotlin/Native's C++ exception unwind info intact while allowing any combination of 1–5 modules to link into a single Apple framework or executable with **zero custom linker flags**.

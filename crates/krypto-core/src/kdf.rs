@@ -6,6 +6,7 @@
 use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
 use krypto_error::{KryptoError, KryptoResult};
+#[cfg(feature = "mnemonic")]
 use sha2::Sha512;
 use sha3::Sha3_256;
 
@@ -41,6 +42,7 @@ pub fn hkdf_sha3_256_expand(
 }
 
 /// Computes `HMAC-SHA512(key, data)` (used by SLIP-0010 and BIP-32).
+#[cfg(feature = "mnemonic")]
 pub(crate) fn hmac_sha512(key: &[u8], data: &[u8]) -> KryptoResult<[u8; 64]> {
     type HmacSha512 = Hmac<Sha512>;
     let mut mac = <HmacSha512 as Mac>::new_from_slice(key).map_err(|_| KryptoError::InvalidInput)?;

@@ -7,22 +7,33 @@ authors.workspace = true
 repository.workspace = true
 description = "Pure-Rust classical signatures, AES-256-GCM, hashes, KDFs, and BIP-39/SLIP-0010/BIP-32 derivation"
 
+[features]
+default = ["aes", "ed25519", "secp256k1", "secp256r1", "mnemonic"]
+aes = ["dep:aes-gcm"]
+ed25519 = ["dep:ed25519-consensus"]
+secp256k1 = ["dep:k256", "dep:ecdsa"]
+secp256r1 = ["dep:p256", "dep:ecdsa"]
+mnemonic = ["dep:unicode-normalization"]
+
 [dependencies]
 krypto-error.workspace = true
-aes-gcm.workspace = true
-bip39.workspace = true
+aes-gcm = { workspace = true, optional = true }
 blake2.workspace = true
-ecdsa.workspace = true
-ed25519-consensus.workspace = true
+ecdsa = { workspace = true, optional = true }
+ed25519-consensus = { workspace = true, optional = true }
 hkdf.workspace = true
 hmac.workspace = true
-k256.workspace = true
-p256.workspace = true
+k256 = { workspace = true, optional = true }
+p256 = { workspace = true, optional = true }
 rand.workspace = true
 sha2.workspace = true
 sha3.workspace = true
 subtle.workspace = true
+unicode-normalization = { workspace = true, optional = true }
 zeroize.workspace = true
+
+[target.'cfg(target_arch = "aarch64")'.dependencies]
+sha2 = { workspace = true, features = ["asm"] }
 
 [dev-dependencies]
 hex.workspace = true

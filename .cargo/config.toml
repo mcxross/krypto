@@ -1,17 +1,62 @@
 [target.aarch64-unknown-linux-gnu]
 linker = "zig-cc-aarch64-linux-gnu"
-rustflags = ["-C", "link-arg=-target", "-C", "link-arg=aarch64-linux-gnu"]
+rustflags = [
+    "--cfg", "aes_armv8",
+    "--cfg", "polyval_armv8",
+    "-C", "link-arg=-target",
+    "-C", "link-arg=aarch64-linux-gnu",
+    "-C", "link-arg=-Wl,--gc-sections",
+]
 
 [target.x86_64-unknown-linux-gnu]
 linker = "zig-cc-x86_64-linux-gnu"
-rustflags = ["-C", "link-arg=-target", "-C", "link-arg=x86_64-linux-gnu"]
+rustflags = [
+    "-C", "link-arg=-target",
+    "-C", "link-arg=x86_64-linux-gnu",
+    "-C", "link-arg=-Wl,--gc-sections",
+]
 
-# Android 15+ requires 16 KB ELF page alignment on 64-bit ABIs.
+# Android 15+ requires 16 KB ELF page alignment on 64-bit ABIs; pack relocs for minSdk >= 24.
 [target.aarch64-linux-android]
-rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]
+rustflags = [
+    "--cfg", "aes_armv8",
+    "--cfg", "polyval_armv8",
+    "-C", "link-arg=-Wl,-z,max-page-size=16384",
+    "-C", "link-arg=-Wl,--gc-sections",
+    "-C", "link-arg=-Wl,--icf=safe",
+    "-C", "link-arg=-Wl,--pack-dyn-relocs=android",
+]
 
 [target.x86_64-linux-android]
-rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]
+rustflags = [
+    "-C", "link-arg=-Wl,-z,max-page-size=16384",
+    "-C", "link-arg=-Wl,--gc-sections",
+    "-C", "link-arg=-Wl,--icf=safe",
+    "-C", "link-arg=-Wl,--pack-dyn-relocs=android",
+]
+
+[target.armv7-linux-androideabi]
+rustflags = [
+    "-C", "link-arg=-Wl,--gc-sections",
+    "-C", "link-arg=-Wl,--icf=safe",
+    "-C", "link-arg=-Wl,--pack-dyn-relocs=android",
+]
+
+[target.i686-linux-android]
+rustflags = [
+    "-C", "link-arg=-Wl,--gc-sections",
+    "-C", "link-arg=-Wl,--icf=safe",
+    "-C", "link-arg=-Wl,--pack-dyn-relocs=android",
+]
+
+[target.aarch64-apple-ios]
+rustflags = ["--cfg", "aes_armv8", "--cfg", "polyval_armv8"]
+
+[target.aarch64-apple-ios-sim]
+rustflags = ["--cfg", "aes_armv8", "--cfg", "polyval_armv8"]
+
+[target.aarch64-apple-darwin]
+rustflags = ["--cfg", "aes_armv8", "--cfg", "polyval_armv8"]
 
 # Prevent Apple clang's default ios-simulator CPU features from enabling SHA3 in portable fallback C.
 [env]

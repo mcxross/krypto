@@ -55,6 +55,20 @@ class KryptoPqBindingsTest {
     val mnemonicSigner = MlDsa65Signer.fromMnemonic(testMnemonic, "", null)
     val sig2 = mnemonicSigner.sign(message)
     assertTrue(mldsa65Verify(mnemonicSigner.publicKey(), message, sig2))
+    assertTrue(
+      mldsa65VerifyBatch(
+        listOf(pk, mnemonicSigner.publicKey()),
+        listOf(message, message),
+        listOf(sig, sig2),
+      )
+    )
+    assertFalse(
+      mldsa65VerifyBatch(
+        listOf(pk, mnemonicSigner.publicKey()),
+        listOf(message, "tampered".encodeToByteArray()),
+        listOf(sig, sig2),
+      )
+    )
   }
 
   @Test

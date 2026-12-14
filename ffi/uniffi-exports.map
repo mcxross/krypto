@@ -1,0 +1,7 @@
+{
+  global:
+    uniffi_*;
+    ffi_*;
+  local:
+    *;
+};
