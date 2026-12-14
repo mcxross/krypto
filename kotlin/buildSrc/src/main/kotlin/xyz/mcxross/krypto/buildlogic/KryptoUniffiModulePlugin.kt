@@ -281,7 +281,7 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
         dependsOn(prepareJvmNativeResources)
       }
 
-      // Localize non-UniFFI symbols inside Apple staticlibs so multiple krypto-* modules link together cleanly.
+      // Localize non-UniFFI symbols inside Apple and Linux staticlibs so multiple krypto-* modules link together cleanly.
       val appleTripleByTaskPrefix =
         mapOf(
           "MacOSArm64" to "aarch64-apple-darwin",
@@ -290,21 +290,38 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
           "IosSimulatorArm64" to "aarch64-apple-ios-sim",
           "IosX64" to "x86_64-apple-ios",
         )
+      val linuxTripleByTaskPrefix =
+        mapOf(
+          "LinuxArm64" to "aarch64-unknown-linux-gnu",
+          "LinuxX64" to "x86_64-unknown-linux-gnu",
+        )
       project.tasks.withType<CargoBuildTask>().configureEach {
         val taskName = name
-        val match = appleTripleByTaskPrefix.entries.firstOrNull { (prefix, _) -> taskName.contains(prefix) }
-        if (match != null) {
-          val triple = match.value
+        val appleMatch = appleTripleByTaskPrefix.entries.firstOrNull { (prefix, _) -> taskName.contains(prefix) }
+        val linuxMatch = linuxTripleByTaskPrefix.entries.firstOrNull { (prefix, _) -> taskName.contains(prefix) }
+        val triple = appleMatch?.value ?: linuxMatch?.value
+        if (triple != null) {
           val variantDir = if (taskName.endsWith("Debug")) "debug" else "release"
           val archiveFile = workspaceTargetDir.asFile.resolve("$triple/$variantDir/lib${crateIdent}.a")
           val toolchainBinDirProvider = resolvedCargoPath.map { File(it).parentFile }
+          val isApple = appleMatch != null
           doLast {
-            AppleStaticLibLocalizer.localizeIfPresent(
-              archive = archiveFile,
-              rustTarget = triple,
-              crateIdent = crateIdent,
-              toolchainBinDir = toolchainBinDirProvider.get(),
-            )
+            if (isApple) {
+              AppleStaticLibLocalizer.localizeIfPresent(
+                archive = archiveFile,
+                rustTarget = triple,
+                crateIdent = crateIdent,
+                toolchainBinDir = toolchainBinDirProvider.get(),
+              )
+            } else {
+              LinuxStaticLibLocalizer.localizeIfPresent(
+                archive = archiveFile,
+                rustTarget = triple,
+                crateIdent = crateIdent,
+                toolchainBinDir = toolchainBinDirProvider.get(),
+                zigWrapperDir = zigWrapperDir,
+              )
+            }
           }
         }
       }

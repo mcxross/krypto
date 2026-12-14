@@ -93,6 +93,7 @@ val customConfidential = ConfidentialAssetScheme.fromConfig(
 - **Composable Apple static linking (`AppleStaticLibLocalizer`):**
   - Each module's Apple `.a` is relinked with `ld -r -S -exported_symbols_list ... -u ...` so only that module's `_(uniffi|ffi)_<crate>_*` entrypoints remain global, eliminating Rust `std`/`alloc`/`compiler_builtins` duplicate symbols across modules.
   - Dead `panic = "abort"` unwind sections (`__TEXT,__eh_frame`, `__LD,__compact_unwind`, `__TEXT,__gcc_except_tab`) are stripped from the relinked Rust object via `rust-objcopy`, keeping Kotlin/Native's C++ exception unwind info intact while allowing any combination of 1–5 modules to link into a single Apple framework or executable with **zero custom linker flags**.
+- **Composable Linux static linking (`LinuxStaticLibLocalizer`):** Each Linux Kotlin/Native `.a` (`linuxArm64`, `linuxX64`) is relinked with `rust-lld -flavor gnu -r --gc-sections -u ...` and localized via `rust-objcopy --keep-global-symbols --strip-debug` so all 5 modules link together statically without Rust `std`/`compiler_builtins` duplicate symbols.
 
 ## Building & Testing
 
