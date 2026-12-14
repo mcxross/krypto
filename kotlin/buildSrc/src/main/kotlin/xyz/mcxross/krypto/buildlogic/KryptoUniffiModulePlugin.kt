@@ -5,6 +5,7 @@ import gobley.gradle.Variant
 import gobley.gradle.cargo.dsl.CargoExtension
 import gobley.gradle.cargo.dsl.linux
 import gobley.gradle.cargo.dsl.mingw
+import gobley.gradle.cargo.dsl.wasm
 import gobley.gradle.cargo.tasks.CargoBuildTask
 import gobley.gradle.cargo.tasks.CargoTask
 import gobley.gradle.cargo.tasks.RustUpTargetAddTask
@@ -30,12 +31,14 @@ import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 abstract class KryptoModuleExtension {
   abstract val crateName: Property<String>
+  abstract val wasmCrateName: Property<String>
   abstract val uniffiPackageName: Property<String>
   abstract val androidNamespace: Property<String>
   abstract val frameworkBaseName: Property<String>
@@ -46,6 +49,7 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
     val ext = project.extensions.create<KryptoModuleExtension>("kryptoModule")
     val moduleSuffix = project.name.removePrefix("krypto-").replace('-', '.')
     ext.crateName.convention("${project.name}-ffi")
+    ext.wasmCrateName.convention("${project.name}-wasm")
     ext.uniffiPackageName.convention("xyz.mcxross.krypto.$moduleSuffix")
     ext.androidNamespace.convention("xyz.mcxross.krypto.$moduleSuffix")
     ext.frameworkBaseName.convention("Krypto" + moduleSuffix.replaceFirstChar { it.uppercase() })
@@ -95,7 +99,24 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
     project.tasks.withType<BuildUniffiBindingsTask>().configureEach {
       dependsOn(cleanUniffiBindings)
       outputs.cacheIf { false }
+      doLast {
+        project.layout.buildDirectory.dir("generated/uniffi/stubMain").get().asFile.deleteRecursively()
+      }
     }
+
+    val wasmOutputDir = project.layout.buildDirectory.dir("generated/kryptoWasm")
+    val buildKryptoWasm =
+      project.tasks.register<BuildKryptoWasmTask>("buildKryptoWasm") {
+        group = "build"
+        description = "Builds wasm32-unknown-unknown Rust crate and generates webMain/wasmJs/js wrappers."
+        wasmCrateName.set(ext.wasmCrateName)
+        packageName.set(ext.uniffiPackageName)
+        exportsInterfaceName.set(ext.frameworkBaseName.map { "${it}WasmExports" })
+        cargoExecutable.fileProvider(resolvedCargoPath.map(::File))
+        workspaceDir.set(repoRoot)
+        this.zigWrapperDir.set(zigWrapperDir)
+        outputDir.set(wasmOutputDir)
+      }
 
     val hostTarget = hostRustTarget()
     val configuredJvmTargets =
@@ -142,6 +163,35 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
       macosArm64()
       linuxX64()
       linuxArm64()
+
+      @OptIn(ExperimentalWasmDsl::class)
+      wasmJs {
+        browser()
+        nodejs()
+      }
+
+      js {
+        useEsModules()
+        browser()
+        nodejs()
+      }
+
+      applyDefaultHierarchyTemplate()
+
+      sourceSets.named("webMain") {
+        languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop")
+        kotlin.srcDir(buildKryptoWasm.map { it.outputDir.dir("webMain/kotlin").get() })
+      }
+
+      sourceSets.named("wasmJsMain") {
+        languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop")
+        kotlin.srcDir(buildKryptoWasm.map { it.outputDir.dir("wasmJsMain/kotlin").get() })
+      }
+
+      sourceSets.named("jsMain") {
+        languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop")
+        kotlin.srcDir(buildKryptoWasm.map { it.outputDir.dir("jsMain/kotlin").get() })
+      }
 
       sourceSets.named("commonTest") {
         dependencies {
@@ -195,6 +245,9 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
         embedRustLibrary.set(false)
       }
       builds.mingw {
+        embedRustLibrary.set(false)
+      }
+      builds.wasm {
         embedRustLibrary.set(false)
       }
     }
@@ -281,6 +334,18 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
         dependsOn(prepareJvmNativeResources)
       }
 
+      project.tasks.matching { task ->
+        task.name in setOf(
+          "compileKotlinWasmJs",
+          "compileKotlinJs",
+          "compileWebMainKotlinMetadata",
+          "wasmJsSourcesJar",
+          "jsSourcesJar",
+        )
+      }.configureEach {
+        dependsOn(buildKryptoWasm)
+      }
+
       // Localize non-UniFFI symbols inside Apple and Linux staticlibs so multiple krypto-* modules link together cleanly.
       val appleTripleByTaskPrefix =
         mapOf(
@@ -329,6 +394,7 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
 
     if (project.providers.gradleProperty("krypto.prebuiltRust").orNull.toBoolean()) {
       project.tasks.withType<CargoBuildTask>().configureEach { enabled = false }
+      project.tasks.withType<BuildKryptoWasmTask>().configureEach { enabled = false }
       project.tasks.withType<RustUpTargetAddTask>().configureEach { enabled = false }
       project.tasks.withType<InstallUniffiBindgenTask>().configureEach { enabled = false }
       project.tasks.withType<BuildUniffiBindingsTask>().configureEach { enabled = false }

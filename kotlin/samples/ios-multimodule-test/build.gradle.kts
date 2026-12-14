@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
@@ -20,6 +21,18 @@ kotlin {
   macosArm64()
   linuxX64()
   linuxArm64()
+
+  @OptIn(ExperimentalWasmDsl::class)
+  wasmJs {
+    browser()
+    nodejs()
+  }
+
+  js {
+    useEsModules()
+    browser()
+    nodejs()
+  }
 
   sourceSets {
     commonMain.dependencies {

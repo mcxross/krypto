@@ -1,0 +1,19 @@
+[package]
+name = "krypto-confidential-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "krypto_confidential_wasm"
+crate-type = ["cdylib"]
+
+[dependencies]
+krypto-confidential.workspace = true
+krypto-error.workspace = true
+krypto-wasm-common.workspace = true
+wasm-bindgen.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+clear_on_drop = { version = "0.2.5", features = ["no_cc"] }

@@ -58,6 +58,9 @@ rustflags = ["--cfg", "aes_armv8", "--cfg", "polyval_armv8"]
 [target.aarch64-apple-darwin]
 rustflags = ["--cfg", "aes_armv8", "--cfg", "polyval_armv8"]
 
+[target.wasm32-unknown-unknown]
+rustflags = ["--cfg", "getrandom_backend=\"wasm_js\""]
+
 # Prevent Apple clang's default ios-simulator CPU features from enabling SHA3 in portable fallback C.
 [env]
 CFLAGS_aarch64_apple_ios_sim = "-march=armv8.2-a+nosha3"

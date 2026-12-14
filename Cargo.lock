@@ -754,6 +754,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "futures-core"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
+
+[[package]]
+name = "futures-task"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cd417de3d1d015fc3bfd2b1ea46dfc7bab72ef86f1cc7cc9c78e728b34a6d1fd"
+
+[[package]]
+name = "futures-util"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc"
+dependencies = [
+ "futures-core",
+ "futures-task",
+ "pin-project-lite",
+ "slab",
+]
+
+[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -771,8 +795,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
 dependencies = [
  "cfg-if",
+ "js-sys",
  "libc",
  "wasi",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -925,6 +951,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8dc09d2154098bbf4ef54eab6b117a3c24cbbffe94046b16ee6d6d4510584d3a"
 dependencies = [
  "cfg-if",
+ "futures-util",
  "wasm-bindgen",
 ]
 
@@ -984,6 +1011,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "krypto-confidential-wasm"
+version = "0.1.0"
+dependencies = [
+ "clear_on_drop",
+ "krypto-confidential",
+ "krypto-error",
+ "krypto-wasm-common",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "krypto-core"
 version = "0.1.0"
 dependencies = [
@@ -1016,6 +1054,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "krypto-core-wasm"
+version = "0.1.0"
+dependencies = [
+ "krypto-core",
+ "krypto-error",
+ "krypto-wasm-common",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "krypto-error"
 version = "0.1.0"
 dependencies = [
@@ -1044,6 +1092,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "krypto-ibe-wasm"
+version = "0.1.0"
+dependencies = [
+ "krypto-error",
+ "krypto-ibe",
+ "krypto-wasm-common",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "krypto-pq"
 version = "0.1.0"
 dependencies = [
@@ -1066,6 +1124,27 @@ dependencies = [
  "krypto-pq",
  "thiserror",
  "uniffi",
+]
+
+[[package]]
+name = "krypto-pq-wasm"
+version = "0.1.0"
+dependencies = [
+ "krypto-core",
+ "krypto-error",
+ "krypto-pq",
+ "krypto-wasm-common",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "krypto-wasm-common"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.2.17",
+ "getrandom 0.4.4",
+ "krypto-error",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -1092,6 +1171,16 @@ dependencies = [
  "krypto-zkp",
  "thiserror",
  "uniffi",
+]
+
+[[package]]
+name = "krypto-zkp-wasm"
+version = "0.1.0"
+dependencies = [
+ "krypto-error",
+ "krypto-wasm-common",
+ "krypto-zkp",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -1490,6 +1579,12 @@ name = "siphasher"
 version = "0.3.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "38b58827f4464d87d377d175e90bf58eb00fd8716ff0a62f80356b5e61555d0d"
+
+[[package]]
+name = "slab"
+version = "0.4.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "spki"

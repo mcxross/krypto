@@ -35,10 +35,15 @@ modules=(krypto-core krypto-pq krypto-ibe krypto-zkp krypto-confidential)
 for artifact in "${modules[@]}"; do
   lib="lib${artifact//-/_}_ffi"
 
-  for suffix in "" "-jvm" "-android" "-iosarm64" "-iossimulatorarm64" "-iosx64" "-macosarm64" "-linuxarm64" "-linuxx64"; do
+  for suffix in "" "-jvm" "-android" "-iosarm64" "-iossimulatorarm64" "-iosx64" "-macosarm64" "-linuxarm64" "-linuxx64" "-wasm-js" "-js"; do
     pkg="${artifact}${suffix}"
     check "${pkg} module" test -f "${base}/${pkg}/${version}/${pkg}-${version}.module"
     check "${pkg} pom" test -f "${base}/${pkg}/${version}/${pkg}-${version}.pom"
+  done
+
+  for suffix in "-wasm-js" "-js"; do
+    pkg="${artifact}${suffix}"
+    check "${pkg} klib" test -f "${base}/${pkg}/${version}/${pkg}-${version}.klib"
   done
 
   jar="${base}/${artifact}-jvm/${version}/${artifact}-jvm-${version}.jar"

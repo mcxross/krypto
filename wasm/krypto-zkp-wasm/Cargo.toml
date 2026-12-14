@@ -1,0 +1,16 @@
+[package]
+name = "krypto-zkp-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "krypto_zkp_wasm"
+crate-type = ["cdylib"]
+
+[dependencies]
+krypto-error.workspace = true
+krypto-wasm-common.workspace = true
+krypto-zkp.workspace = true
+wasm-bindgen.workspace = true
