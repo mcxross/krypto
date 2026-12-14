@@ -1,4 +1,4 @@
-package xyz.mcxross.crypto.zkp
+package xyz.mcxross.krypto.zkp
 
 import kotlin.test.Test
 import kotlin.test.assertFailsWith

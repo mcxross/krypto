@@ -5,7 +5,7 @@ plugins {
 
 kryptoModule {
   crateName.set("krypto-ibe-ffi")
-  uniffiPackageName.set("xyz.mcxross.crypto.ibe")
-  androidNamespace.set("xyz.mcxross.crypto.ibe")
+  uniffiPackageName.set("xyz.mcxross.krypto.ibe")
+  androidNamespace.set("xyz.mcxross.krypto.ibe")
   frameworkBaseName.set("KryptoIbe")
 }

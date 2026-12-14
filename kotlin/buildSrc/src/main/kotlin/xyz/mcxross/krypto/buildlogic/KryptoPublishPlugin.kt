@@ -1,4 +1,4 @@
-package xyz.mcxross.crypto.buildlogic
+package xyz.mcxross.krypto.buildlogic
 
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import org.gradle.api.Plugin

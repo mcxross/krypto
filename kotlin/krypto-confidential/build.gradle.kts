@@ -5,7 +5,7 @@ plugins {
 
 kryptoModule {
   crateName.set("krypto-confidential-ffi")
-  uniffiPackageName.set("xyz.mcxross.crypto.confidential")
-  androidNamespace.set("xyz.mcxross.crypto.confidential")
+  uniffiPackageName.set("xyz.mcxross.krypto.confidential")
+  androidNamespace.set("xyz.mcxross.krypto.confidential")
   frameworkBaseName.set("KryptoConfidential")
 }

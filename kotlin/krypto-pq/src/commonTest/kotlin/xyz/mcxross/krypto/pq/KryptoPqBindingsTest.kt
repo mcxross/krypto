@@ -1,4 +1,4 @@
-package xyz.mcxross.crypto.pq
+package xyz.mcxross.krypto.pq
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,4 +1,4 @@
-package xyz.mcxross.crypto.ibe
+package xyz.mcxross.krypto.ibe
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

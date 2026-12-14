@@ -1,17 +1,17 @@
-package xyz.mcxross.crypto.smoke
+package xyz.mcxross.krypto.smoke
 
-import xyz.mcxross.crypto.confidential.ConfidentialAssetPreset
-import xyz.mcxross.crypto.confidential.ConfidentialAssetScheme
-import xyz.mcxross.crypto.core.aes256GcmDecrypt
-import xyz.mcxross.crypto.core.aes256GcmEncrypt
-import xyz.mcxross.crypto.core.blake2b256
-import xyz.mcxross.crypto.ibe.IbePreset
-import xyz.mcxross.crypto.ibe.IbeScheme
-import xyz.mcxross.crypto.ibe.bls12381DerivePublicKeyG2
-import xyz.mcxross.crypto.pq.mldsa65GenerateKeypair
-import xyz.mcxross.crypto.pq.mldsa65Sign
-import xyz.mcxross.crypto.pq.mldsa65Verify
-import xyz.mcxross.crypto.zkp.bn254PoseidonHash
+import xyz.mcxross.krypto.confidential.ConfidentialAssetPreset
+import xyz.mcxross.krypto.confidential.ConfidentialAssetScheme
+import xyz.mcxross.krypto.core.aes256GcmDecrypt
+import xyz.mcxross.krypto.core.aes256GcmEncrypt
+import xyz.mcxross.krypto.core.blake2b256
+import xyz.mcxross.krypto.ibe.IbePreset
+import xyz.mcxross.krypto.ibe.IbeScheme
+import xyz.mcxross.krypto.ibe.bls12381DerivePublicKeyG2
+import xyz.mcxross.krypto.pq.mldsa65GenerateKeypair
+import xyz.mcxross.krypto.pq.mldsa65Sign
+import xyz.mcxross.krypto.pq.mldsa65Verify
+import xyz.mcxross.krypto.zkp.bn254PoseidonHash
 
 object MultiModuleSmoke {
   fun verifyAllModulesWorkTogether(): Boolean {

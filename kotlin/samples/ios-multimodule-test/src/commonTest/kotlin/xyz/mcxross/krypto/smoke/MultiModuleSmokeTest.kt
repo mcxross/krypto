@@ -1,17 +1,17 @@
-package xyz.mcxross.crypto.smoke
+package xyz.mcxross.krypto.smoke
 
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import xyz.mcxross.crypto.confidential.BatchEncryptionPreset
-import xyz.mcxross.crypto.confidential.BatchEncryptor
-import xyz.mcxross.crypto.confidential.KryptoConfidentialException
-import xyz.mcxross.crypto.core.KryptoCoreException
-import xyz.mcxross.crypto.core.mnemonicGenerate
-import xyz.mcxross.crypto.ibe.IbePreset
-import xyz.mcxross.crypto.ibe.KryptoIbeException
-import xyz.mcxross.crypto.ibe.bls12381DerivePublicKeyG2
-import xyz.mcxross.crypto.ibe.IbeScheme
+import xyz.mcxross.krypto.confidential.BatchEncryptionPreset
+import xyz.mcxross.krypto.confidential.BatchEncryptor
+import xyz.mcxross.krypto.confidential.KryptoConfidentialException
+import xyz.mcxross.krypto.core.KryptoCoreException
+import xyz.mcxross.krypto.core.mnemonicGenerate
+import xyz.mcxross.krypto.ibe.IbePreset
+import xyz.mcxross.krypto.ibe.KryptoIbeException
+import xyz.mcxross.krypto.ibe.bls12381DerivePublicKeyG2
+import xyz.mcxross.krypto.ibe.IbeScheme
 
 class MultiModuleSmokeTest {
   @Test

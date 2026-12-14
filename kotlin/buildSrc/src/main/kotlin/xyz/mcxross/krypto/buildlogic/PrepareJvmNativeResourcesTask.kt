@@ -1,4 +1,4 @@
-package xyz.mcxross.crypto.buildlogic
+package xyz.mcxross.krypto.buildlogic
 
 import javax.inject.Inject
 import org.gradle.api.DefaultTask

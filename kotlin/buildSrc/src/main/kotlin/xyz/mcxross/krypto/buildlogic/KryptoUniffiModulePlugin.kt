@@ -1,4 +1,4 @@
-package xyz.mcxross.crypto.buildlogic
+package xyz.mcxross.krypto.buildlogic
 
 import com.android.build.api.dsl.LibraryExtension
 import gobley.gradle.Variant
@@ -46,12 +46,12 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
     val ext = project.extensions.create<KryptoModuleExtension>("kryptoModule")
     val moduleSuffix = project.name.removePrefix("krypto-").replace('-', '.')
     ext.crateName.convention("${project.name}-ffi")
-    ext.uniffiPackageName.convention("xyz.mcxross.crypto.$moduleSuffix")
-    ext.androidNamespace.convention("xyz.mcxross.crypto.$moduleSuffix")
+    ext.uniffiPackageName.convention("xyz.mcxross.krypto.$moduleSuffix")
+    ext.androidNamespace.convention("xyz.mcxross.krypto.$moduleSuffix")
     ext.frameworkBaseName.convention("Krypto" + moduleSuffix.replaceFirstChar { it.uppercase() })
 
     project.group =
-      (project.findProperty("krypto.group") as String?) ?: "xyz.mcxross.crypto"
+      (project.findProperty("krypto.group") as String?) ?: "xyz.mcxross.krypto"
     project.version =
       (project.findProperty("krypto.version") as String?) ?: "0.1.0-SNAPSHOT"
 

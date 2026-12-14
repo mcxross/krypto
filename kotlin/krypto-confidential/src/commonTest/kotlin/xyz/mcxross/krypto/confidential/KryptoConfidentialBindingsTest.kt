@@ -1,4 +1,4 @@
-package xyz.mcxross.crypto.confidential
+package xyz.mcxross.krypto.confidential
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

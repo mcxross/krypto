@@ -5,7 +5,7 @@ plugins {
 
 kryptoModule {
   crateName.set("krypto-zkp-ffi")
-  uniffiPackageName.set("xyz.mcxross.crypto.zkp")
-  androidNamespace.set("xyz.mcxross.crypto.zkp")
+  uniffiPackageName.set("xyz.mcxross.krypto.zkp")
+  androidNamespace.set("xyz.mcxross.krypto.zkp")
   frameworkBaseName.set("KryptoZkp")
 }

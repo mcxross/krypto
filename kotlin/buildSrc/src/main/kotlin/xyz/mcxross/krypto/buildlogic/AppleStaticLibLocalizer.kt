@@ -1,4 +1,4 @@
-package xyz.mcxross.crypto.buildlogic
+package xyz.mcxross.krypto.buildlogic
 
 import java.io.File
 import java.nio.file.Files

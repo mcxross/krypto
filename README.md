@@ -1,18 +1,18 @@
 # Krypto (`mcxross-crypto`)
 
-Lean, modular Rust + Kotlin Multiplatform (KMP) cryptography library (`xyz.mcxross.crypto`) built for mobile (Android & iOS) and JVM applications via [Gobley](https://gobley.dev/) + Mozilla UniFFI.
+Lean, modular Rust + Kotlin Multiplatform (KMP) cryptography library (`xyz.mcxross.krypto`) built for mobile (Android & iOS) and JVM applications via [Gobley](https://gobley.dev/) + Mozilla UniFFI.
 
 ## Modules
 
 Each module compiles its own independent Rust crate and UniFFI C ABI surface, allowing applications to depend only on the primitives they actually use:
 
-| Maven Coordinate (`xyz.mcxross.crypto`) | Kotlin Namespace | Scope | Android `arm64-v8a` `.so` | iOS `arm64` `.a` (localized) | macOS `arm64` `.dylib` |
+| Maven Coordinate (`xyz.mcxross.krypto`) | Kotlin Namespace | Scope | Android `arm64-v8a` `.so` | iOS `arm64` `.a` (localized) | macOS `arm64` `.dylib` |
 | --- | --- | --- | --- | --- | --- |
-| `krypto-core` | `xyz.mcxross.crypto.core` | Ed25519, secp256k1 (EIP-712/Keccak & SHA-256/SHA3 recovery), secp256r1 (low-S normalized & recovery), **AES-256-GCM**, SHA-256/512, SHA3-256/512, BLAKE2b-256, Keccak-256, HMAC/HKDF-SHA3-256, BIP-39 / SLIP-0010 / BIP-32, CSPRNG | 1.1M | 1.3M | 876K |
-| `krypto-pq` | `xyz.mcxross.crypto.pq` | Post-quantum FIPS 204 **ML-DSA-65** (`mldsa-native` SIMD on `aarch64`/`x86_64`, portable C on 32-bit), `MlDsa65Signer`, Sui SLIP-0010 & address derivation | 861K | 1.0M | 658K |
-| `krypto-ibe` | `xyz.mcxross.crypto.ibe` | BLS12-381 Boneh–Franklin **IBE** (`IbeScheme` handle with `SuiSeal` preset & custom DST configs), key-server PoP verification, and BLS12-381 G1 ElGamal (`blst`) | 411K | 613K | 401K |
-| `krypto-zkp` | `xyz.mcxross.crypto.zkp` | BN254 Poseidon hash (`neptune`, GPU features disabled) & Groth16 verification (zero HTTP/TLS bloat) | 1.7M | 2.7M | 1.6M |
-| `krypto-confidential` | `xyz.mcxross.crypto.confidential` | Pairing-based threshold **Batch Encryption** (`BatchEncryptor` with `Aptos` preset & custom configs) and **Confidential Assets** (`ConfidentialAssetScheme`: Twisted Ed25519/ElGamal, BSGS DLog, Bulletproofs range proofs, Sigma protocols) | 730K | 912K | 700K |
+| `krypto-core` | `xyz.mcxross.krypto.core` | Ed25519, secp256k1 (EIP-712/Keccak & SHA-256/SHA3 recovery), secp256r1 (low-S normalized & recovery), **AES-256-GCM**, SHA-256/512, SHA3-256/512, BLAKE2b-256, Keccak-256, HMAC/HKDF-SHA3-256, BIP-39 / SLIP-0010 / BIP-32, CSPRNG | 1.1M | 1.3M | 876K |
+| `krypto-pq` | `xyz.mcxross.krypto.pq` | Post-quantum FIPS 204 **ML-DSA-65** (`mldsa-native` SIMD on `aarch64`/`x86_64`, portable C on 32-bit), `MlDsa65Signer`, Sui SLIP-0010 & address derivation | 861K | 1.0M | 658K |
+| `krypto-ibe` | `xyz.mcxross.krypto.ibe` | BLS12-381 Boneh–Franklin **IBE** (`IbeScheme` handle with `SuiSeal` preset & custom DST configs), key-server PoP verification, and BLS12-381 G1 ElGamal (`blst`) | 411K | 613K | 401K |
+| `krypto-zkp` | `xyz.mcxross.krypto.zkp` | BN254 Poseidon hash (`neptune`, GPU features disabled) & Groth16 verification (zero HTTP/TLS bloat) | 1.7M | 2.7M | 1.6M |
+| `krypto-confidential` | `xyz.mcxross.krypto.confidential` | Pairing-based threshold **Batch Encryption** (`BatchEncryptor` with `Aptos` preset & custom configs) and **Confidential Assets** (`ConfidentialAssetScheme`: Twisted Ed25519/ElGamal, BSGS DLog, Bulletproofs range proofs, Sigma protocols) | 730K | 912K | 700K |
 
 ## Gradle Usage
 
@@ -20,19 +20,19 @@ Add only the modules your app needs in `commonMain.dependencies`:
 
 ```kotlin
 dependencies {
-  implementation("xyz.mcxross.crypto:krypto-core:0.1.0-SNAPSHOT")
-  implementation("xyz.mcxross.crypto:krypto-pq:0.1.0-SNAPSHOT")
+  implementation("xyz.mcxross.krypto:krypto-core:0.1.0-SNAPSHOT")
+  implementation("xyz.mcxross.krypto:krypto-pq:0.1.0-SNAPSHOT")
 }
 ```
 
 ### ML-DSA-65 Example
 
 ```kotlin
-import xyz.mcxross.crypto.pq.MlDsa65Signer
-import xyz.mcxross.crypto.pq.mldsa65GenerateKeypair
-import xyz.mcxross.crypto.pq.mldsa65Sign
-import xyz.mcxross.crypto.pq.mldsa65SuiAddressBytes
-import xyz.mcxross.crypto.pq.mldsa65Verify
+import xyz.mcxross.krypto.pq.MlDsa65Signer
+import xyz.mcxross.krypto.pq.mldsa65GenerateKeypair
+import xyz.mcxross.krypto.pq.mldsa65Sign
+import xyz.mcxross.krypto.pq.mldsa65SuiAddressBytes
+import xyz.mcxross.krypto.pq.mldsa65Verify
 
 val keypair = mldsa65GenerateKeypair()
 val message = "post-quantum sui tx".encodeToByteArray()
@@ -50,14 +50,14 @@ val suiAddress = mldsa65SuiAddressBytes(signer.publicKey())
 Parameterized schemes use reusable `uniffi::Object` handles so preset lookup is lock-free cached and custom configurations validate and precompute hashers/generators once:
 
 ```kotlin
-import xyz.mcxross.crypto.ibe.IbePreset
-import xyz.mcxross.crypto.ibe.IbeScheme
-import xyz.mcxross.crypto.ibe.ibePresetConfig
-import xyz.mcxross.crypto.confidential.BatchEncryptionPreset
-import xyz.mcxross.crypto.confidential.BatchEncryptor
-import xyz.mcxross.crypto.confidential.ConfidentialAssetPreset
-import xyz.mcxross.crypto.confidential.ConfidentialAssetScheme
-import xyz.mcxross.crypto.confidential.confidentialAssetPresetConfig
+import xyz.mcxross.krypto.ibe.IbePreset
+import xyz.mcxross.krypto.ibe.IbeScheme
+import xyz.mcxross.krypto.ibe.ibePresetConfig
+import xyz.mcxross.krypto.confidential.BatchEncryptionPreset
+import xyz.mcxross.krypto.confidential.BatchEncryptor
+import xyz.mcxross.krypto.confidential.ConfidentialAssetPreset
+import xyz.mcxross.krypto.confidential.ConfidentialAssetScheme
+import xyz.mcxross.krypto.confidential.confidentialAssetPresetConfig
 
 // Built-in presets (zero-allocation cached handles)
 val sealIbe = IbeScheme.fromPreset(IbePreset.SUI_SEAL)

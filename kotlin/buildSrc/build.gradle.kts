@@ -29,11 +29,11 @@ gradlePlugin {
   plugins {
     register("kryptoUniffiModule") {
       id = "krypto.uniffi-module"
-      implementationClass = "xyz.mcxross.crypto.buildlogic.KryptoUniffiModulePlugin"
+      implementationClass = "xyz.mcxross.krypto.buildlogic.KryptoUniffiModulePlugin"
     }
     register("kryptoPublish") {
       id = "krypto.publish"
-      implementationClass = "xyz.mcxross.crypto.buildlogic.KryptoPublishPlugin"
+      implementationClass = "xyz.mcxross.krypto.buildlogic.KryptoPublishPlugin"
     }
   }
 }
