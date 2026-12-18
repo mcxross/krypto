@@ -108,6 +108,7 @@ jobs:
           distribution: 'temurin'
       - uses: dtolnay/rust-toolchain@1.96.1
         with:
+          components: llvm-tools
           targets: aarch64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim,wasm32-unknown-unknown
       - name: Resolve Zig 0.17.0 and wasm-bindgen 0.2.130
         run: |

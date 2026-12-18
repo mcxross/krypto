@@ -71,12 +71,13 @@ jobs:
     if: needs.plan.outputs.commit != ''
     runs-on: macos-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - name: android-arm
             rust-targets: aarch64-linux-android,armv7-linux-androideabi
             gradle-props: -Pkrypto.uniffiBuildTarget=androidArm64
-            tasks: >
+            tasks: >-
               :krypto-core:cargoBuildAndroidArm64Release :krypto-core:cargoBuildAndroidArmV7Release :krypto-core:buildUniffiBindings
               :krypto-pq:cargoBuildAndroidArm64Release :krypto-pq:cargoBuildAndroidArmV7Release :krypto-pq:buildUniffiBindings
               :krypto-ibe:cargoBuildAndroidArm64Release :krypto-ibe:cargoBuildAndroidArmV7Release :krypto-ibe:buildUniffiBindings
@@ -85,7 +86,7 @@ jobs:
           - name: android-x86
             rust-targets: x86_64-linux-android,i686-linux-android
             gradle-props: ""
-            tasks: >
+            tasks: >-
               :krypto-core:cargoBuildAndroidX64Release :krypto-core:cargoBuildAndroidX86Release
               :krypto-pq:cargoBuildAndroidX64Release :krypto-pq:cargoBuildAndroidX86Release
               :krypto-ibe:cargoBuildAndroidX64Release :krypto-ibe:cargoBuildAndroidX86Release
@@ -94,7 +95,7 @@ jobs:
           - name: ios
             rust-targets: aarch64-apple-ios,aarch64-apple-ios-sim
             gradle-props: ""
-            tasks: >
+            tasks: >-
               :krypto-core:cargoBuildIosArm64Release :krypto-core:cargoBuildIosSimulatorArm64Release
               :krypto-pq:cargoBuildIosArm64Release :krypto-pq:cargoBuildIosSimulatorArm64Release
               :krypto-ibe:cargoBuildIosArm64Release :krypto-ibe:cargoBuildIosSimulatorArm64Release
@@ -103,7 +104,7 @@ jobs:
           - name: macos
             rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
             gradle-props: ""
-            tasks: >
+            tasks: >-
               :krypto-core:cargoBuildMacOSArm64Release :krypto-core:cargoBuildMacOSX64Release
               :krypto-pq:cargoBuildMacOSArm64Release :krypto-pq:cargoBuildMacOSX64Release
               :krypto-ibe:cargoBuildMacOSArm64Release :krypto-ibe:cargoBuildMacOSX64Release
@@ -113,7 +114,7 @@ jobs:
             rust-targets: aarch64-unknown-linux-gnu,x86_64-unknown-linux-gnu
             gradle-props: ""
             zig: true
-            tasks: >
+            tasks: >-
               :krypto-core:cargoBuildLinuxArm64Release :krypto-core:cargoBuildLinuxX64Release
               :krypto-pq:cargoBuildLinuxArm64Release :krypto-pq:cargoBuildLinuxX64Release
               :krypto-ibe:cargoBuildLinuxArm64Release :krypto-ibe:cargoBuildLinuxX64Release
@@ -124,7 +125,7 @@ jobs:
             gradle-props: ""
             zig: true
             wasm_bindgen: true
-            tasks: >
+            tasks: >-
               :krypto-core:buildKryptoWasm :krypto-pq:buildKryptoWasm
               :krypto-ibe:buildKryptoWasm :krypto-zkp:buildKryptoWasm
               :krypto-confidential:buildKryptoWasm
@@ -140,6 +141,7 @@ jobs:
       - name: Set up Rust 1.96.1
         uses: dtolnay/rust-toolchain@1.96.1
         with:
+          components: llvm-tools
           targets: ${{ matrix.rust-targets }}
       - name: Resolve Zig 0.17.0 (pinned)
         if: matrix.zig
@@ -210,7 +212,7 @@ jobs:
           retention-days: 1
 
   publish:
-    name: ${{ needs.plan.outputs.publish == 'true' && (needs.plan.outputs.is_snapshot == 'true' && 'Publish Snapshot to Maven Central' || 'Publish Release to Maven Central') || 'Assemble publication' }}
+    name: ${{ needs.plan.outputs.publish == 'true' && 'Publish to Maven Central' || 'Assemble publication' }}
     needs: [ plan, build ]
     runs-on: macos-latest
     environment: ${{ needs.plan.outputs.publish == 'true' && 'Sonatype' || '' }}

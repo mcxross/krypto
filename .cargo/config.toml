@@ -1,18 +1,12 @@
 [target.aarch64-unknown-linux-gnu]
-linker = "zig-cc-aarch64-linux-gnu"
 rustflags = [
     "--cfg", "aes_armv8",
     "--cfg", "polyval_armv8",
-    "-C", "link-arg=-target",
-    "-C", "link-arg=aarch64-linux-gnu",
     "-C", "link-arg=-Wl,--gc-sections",
 ]
 
 [target.x86_64-unknown-linux-gnu]
-linker = "zig-cc-x86_64-linux-gnu"
 rustflags = [
-    "-C", "link-arg=-target",
-    "-C", "link-arg=x86_64-linux-gnu",
     "-C", "link-arg=-Wl,--gc-sections",
 ]
 

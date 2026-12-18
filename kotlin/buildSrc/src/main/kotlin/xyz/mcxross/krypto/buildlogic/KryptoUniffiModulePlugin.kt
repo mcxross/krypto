@@ -288,6 +288,8 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
       additionalEnvironment.put("CXX_aarch64-unknown-linux-gnu", zigAarch64Wrapper)
       additionalEnvironment.put("CC_x86_64-unknown-linux-gnu", zigX86Wrapper)
       additionalEnvironment.put("CXX_x86_64-unknown-linux-gnu", zigX86Wrapper)
+      additionalEnvironment.put("CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER", zigAarch64Wrapper)
+      additionalEnvironment.put("CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER", zigX86Wrapper)
       for (target in
         listOf(
           "aarch64_unknown_linux_gnu",
