@@ -153,13 +153,16 @@ impl Bn254Groth16Verifier {
         delta_g2: &[u8],
         gamma_abc_g1: &[Vec<u8>],
     ) -> KryptoResult<Self> {
-        let vk = parse_verifying_key_components(alpha_g1, beta_g2, gamma_g2, delta_g2, gamma_abc_g1)?;
+        let vk =
+            parse_verifying_key_components(alpha_g1, beta_g2, gamma_g2, delta_g2, gamma_abc_g1)?;
         Ok(Self {
             pvk: Arc::new(build_ark_pvk_from_vk(vk)),
         })
     }
 
-    pub fn from_prepared_bytes(prepared_key: &Bn254PreparedVerifyingKeyBytes) -> KryptoResult<Self> {
+    pub fn from_prepared_bytes(
+        prepared_key: &Bn254PreparedVerifyingKeyBytes,
+    ) -> KryptoResult<Self> {
         if prepared_key.gamma_abc_g1.is_empty()
             || !prepared_key.gamma_abc_g1.len().is_multiple_of(G1_SIZE)
         {
@@ -280,7 +283,9 @@ mod tests {
         let verifier = Bn254Groth16Verifier::from_verifying_key(&vk_bytes).unwrap();
 
         let mut public_input_bytes = Vec::new();
-        public_input.serialize_compressed(&mut public_input_bytes).unwrap();
+        public_input
+            .serialize_compressed(&mut public_input_bytes)
+            .unwrap();
         let mut proof_bytes = Vec::new();
         proof.a.serialize_compressed(&mut proof_bytes).unwrap();
         proof.b.serialize_compressed(&mut proof_bytes).unwrap();

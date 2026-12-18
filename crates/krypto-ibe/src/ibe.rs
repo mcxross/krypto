@@ -194,8 +194,7 @@ impl IbeScheme {
 
         let mut sig_affine = blst_p1_affine::default();
         unsafe {
-            if blst_p1_uncompress(&mut sig_affine, signature.as_ptr()) != BLST_ERROR::BLST_SUCCESS
-            {
+            if blst_p1_uncompress(&mut sig_affine, signature.as_ptr()) != BLST_ERROR::BLST_SUCCESS {
                 return Err(KryptoError::InvalidSignature);
             }
         }
@@ -513,7 +512,9 @@ mod tests {
         let usk_custom = custom.extract_user_secret_key(&msk, &id).unwrap();
         let usk_seal = seal.extract_user_secret_key(&msk, &id).unwrap();
 
-        assert!(custom.verify_user_secret_key(&usk_custom, &id, &pk).unwrap());
+        assert!(custom
+            .verify_user_secret_key(&usk_custom, &id, &pk)
+            .unwrap());
         assert!(!seal.verify_user_secret_key(&usk_custom, &id, &pk).unwrap());
         assert!(!custom.verify_user_secret_key(&usk_seal, &id, &pk).unwrap());
 

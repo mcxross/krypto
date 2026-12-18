@@ -96,10 +96,9 @@ pub fn mldsa65_derive_keypair_from_seed(
     seed: &[u8],
     path: Option<String>,
 ) -> Result<Vec<u8>, JsError> {
-    Ok(encode_keypair(js_result(mldsa65::derive_keypair_from_seed(
-        seed,
-        path.as_deref(),
-    ))?))
+    Ok(encode_keypair(js_result(
+        mldsa65::derive_keypair_from_seed(seed, path.as_deref()),
+    )?))
 }
 
 #[wasm_bindgen]

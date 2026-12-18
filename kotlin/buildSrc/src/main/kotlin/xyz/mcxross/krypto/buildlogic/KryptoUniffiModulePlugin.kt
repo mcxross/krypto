@@ -54,10 +54,8 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
     ext.androidNamespace.convention("xyz.mcxross.krypto.$moduleSuffix")
     ext.frameworkBaseName.convention("Krypto" + moduleSuffix.replaceFirstChar { it.uppercase() })
 
-    project.group =
-      (project.findProperty("krypto.group") as String?) ?: "xyz.mcxross.krypto"
-    project.version =
-      (project.findProperty("krypto.version") as String?) ?: "0.1.0-SNAPSHOT"
+    project.group = (project.findProperty("krypto.group") as String?) ?: "xyz.mcxross.krypto"
+    project.version = (project.findProperty("krypto.version") as String?) ?: "0.1.0-SNAPSHOT"
 
     project.pluginManager.apply("org.jetbrains.kotlin.multiplatform")
     project.pluginManager.apply("com.android.library")
@@ -84,8 +82,9 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
             .asText
             .map { it.trim() }
         )
-    val resolvedRustcPath =
-      resolvedCargoPath.map { File(it).parentFile.resolve("rustc").absolutePath }
+    val resolvedRustcPath = resolvedCargoPath.map {
+      File(it).parentFile.resolve("rustc").absolutePath
+    }
 
     project.extensions.configure<RustExtension> {
       toolchainDirectory.set(resolvedCargoPath.map { File(it).parentFile })
@@ -100,7 +99,11 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
       dependsOn(cleanUniffiBindings)
       outputs.cacheIf { false }
       doLast {
-        project.layout.buildDirectory.dir("generated/uniffi/stubMain").get().asFile.deleteRecursively()
+        project.layout.buildDirectory
+          .dir("generated/uniffi/stubMain")
+          .get()
+          .asFile
+          .deleteRecursively()
       }
     }
 
@@ -108,7 +111,8 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
     val buildKryptoWasm =
       project.tasks.register<BuildKryptoWasmTask>("buildKryptoWasm") {
         group = "build"
-        description = "Builds wasm32-unknown-unknown Rust crate and generates webMain/wasmJs/js wrappers."
+        description =
+          "Builds wasm32-unknown-unknown Rust crate and generates webMain/wasmJs/js wrappers."
         wasmCrateName.set(ext.wasmCrateName)
         packageName.set(ext.uniffiPackageName)
         exportsInterfaceName.set(ext.frameworkBaseName.map { "${it}WasmExports" })
@@ -157,7 +161,6 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
         }
       }
 
-      iosX64()
       iosArm64()
       iosSimulatorArm64()
       macosArm64()
@@ -285,12 +288,13 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
       additionalEnvironment.put("CXX_aarch64-unknown-linux-gnu", zigAarch64Wrapper)
       additionalEnvironment.put("CC_x86_64-unknown-linux-gnu", zigX86Wrapper)
       additionalEnvironment.put("CXX_x86_64-unknown-linux-gnu", zigX86Wrapper)
-      for (target in listOf(
-        "aarch64_unknown_linux_gnu",
-        "x86_64_unknown_linux_gnu",
-        "aarch64-unknown-linux-gnu",
-        "x86_64-unknown-linux-gnu",
-      )) {
+      for (target in
+        listOf(
+          "aarch64_unknown_linux_gnu",
+          "x86_64_unknown_linux_gnu",
+          "aarch64-unknown-linux-gnu",
+          "x86_64-unknown-linux-gnu",
+        )) {
         additionalEnvironment.put("AR_$target", "zig-ar")
         additionalEnvironment.put("RANLIB_$target", "zig-ranlib")
       }
@@ -312,7 +316,9 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
         project.tasks.register("buildJvmNativeLibs") {
           group = "build"
           description = "Builds Rust cdylib(s) for JVM JNA loading."
-          dependsOn(configuredJvmTargets.get().map { project.tasks.named(jvmNativeCargoTasks.getValue(it)) })
+          dependsOn(
+            configuredJvmTargets.get().map { project.tasks.named(jvmNativeCargoTasks.getValue(it)) }
+          )
         }
 
       val prepareJvmNativeResources =
@@ -334,26 +340,29 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
         dependsOn(prepareJvmNativeResources)
       }
 
-      project.tasks.matching { task ->
-        task.name in setOf(
-          "compileKotlinWasmJs",
-          "compileKotlinJs",
-          "compileWebMainKotlinMetadata",
-          "wasmJsSourcesJar",
-          "jsSourcesJar",
-        )
-      }.configureEach {
-        dependsOn(buildKryptoWasm)
-      }
+      project.tasks
+        .matching { task ->
+          task.name in
+            setOf(
+              "compileKotlinWasmJs",
+              "compileKotlinJs",
+              "compileWebMainKotlinMetadata",
+              "wasmJsSourcesJar",
+              "jsSourcesJar",
+            )
+        }
+        .configureEach {
+          dependsOn(buildKryptoWasm)
+        }
 
-      // Localize non-UniFFI symbols inside Apple and Linux staticlibs so multiple krypto-* modules link together cleanly.
+      // Localize non-UniFFI symbols inside Apple and Linux staticlibs so multiple krypto-* modules
+      // link together cleanly.
       val appleTripleByTaskPrefix =
         mapOf(
           "MacOSArm64" to "aarch64-apple-darwin",
           "MacOSX64" to "x86_64-apple-darwin",
           "IosArm64" to "aarch64-apple-ios",
           "IosSimulatorArm64" to "aarch64-apple-ios-sim",
-          "IosX64" to "x86_64-apple-ios",
         )
       val linuxTripleByTaskPrefix =
         mapOf(
@@ -362,12 +371,15 @@ class KryptoUniffiModulePlugin : Plugin<Project> {
         )
       project.tasks.withType<CargoBuildTask>().configureEach {
         val taskName = name
-        val appleMatch = appleTripleByTaskPrefix.entries.firstOrNull { (prefix, _) -> taskName.contains(prefix) }
-        val linuxMatch = linuxTripleByTaskPrefix.entries.firstOrNull { (prefix, _) -> taskName.contains(prefix) }
+        val appleMatch =
+          appleTripleByTaskPrefix.entries.firstOrNull { (prefix, _) -> taskName.contains(prefix) }
+        val linuxMatch =
+          linuxTripleByTaskPrefix.entries.firstOrNull { (prefix, _) -> taskName.contains(prefix) }
         val triple = appleMatch?.value ?: linuxMatch?.value
         if (triple != null) {
           val variantDir = if (taskName.endsWith("Debug")) "debug" else "release"
-          val archiveFile = workspaceTargetDir.asFile.resolve("$triple/$variantDir/lib${crateIdent}.a")
+          val archiveFile =
+            workspaceTargetDir.asFile.resolve("$triple/$variantDir/lib${crateIdent}.a")
           val toolchainBinDirProvider = resolvedCargoPath.map { File(it).parentFile }
           val isApple = appleMatch != null
           doLast {

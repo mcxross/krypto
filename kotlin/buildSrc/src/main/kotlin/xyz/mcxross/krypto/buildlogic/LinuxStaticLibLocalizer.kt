@@ -30,17 +30,22 @@ object LinuxStaticLibLocalizer {
     return findOnPath("llvm-nm", "nm") ?: "nm"
   }
 
-  private fun findRustTool(toolchainBinDir: File, bundledName: String, vararg pathFallbacks: String): String {
+  private fun findRustTool(
+    toolchainBinDir: File,
+    bundledName: String,
+    vararg pathFallbacks: String,
+  ): String {
     val rustlibDir = toolchainBinDir.parentFile?.resolve("lib/rustlib")
     if (rustlibDir != null && rustlibDir.isDirectory) {
       val bundled =
-        rustlibDir
-          .walkTopDown()
-          .maxDepth(4)
-          .firstOrNull { it.isFile && it.name == bundledName && it.canExecute() }
+        rustlibDir.walkTopDown().maxDepth(4).firstOrNull {
+          it.isFile && it.name == bundledName && it.canExecute()
+        }
       if (bundled != null) return bundled.absolutePath
     }
-    findOnPath(*pathFallbacks)?.let { return it }
+    findOnPath(*pathFallbacks)?.let {
+      return it
+    }
     error(
       "Could not find $bundledName under ${rustlibDir?.absolutePath ?: toolchainBinDir.absolutePath} or PATH."
     )
@@ -50,8 +55,12 @@ object LinuxStaticLibLocalizer {
     if (OperatingSystem.current().isMacOsX) {
       val zigAr = zigWrapperDir.resolve("zig-ar")
       if (zigAr.isFile && zigAr.canExecute()) return zigAr.absolutePath
-      findOnPath("llvm-ar", "zig-ar")?.let { return it }
-      error("Could not find ELF-capable ar (zig-ar in ${zigWrapperDir.absolutePath} or llvm-ar on PATH).")
+      findOnPath("llvm-ar", "zig-ar")?.let {
+        return it
+      }
+      error(
+        "Could not find ELF-capable ar (zig-ar in ${zigWrapperDir.absolutePath} or llvm-ar on PATH)."
+      )
     }
     val usrAr = File("/usr/bin/ar")
     if (usrAr.canExecute()) return usrAr.absolutePath
@@ -91,7 +100,8 @@ object LinuxStaticLibLocalizer {
         "nm on ${archive.absolutePath}",
       )
 
-    val symRegex = Regex("""^[0-9a-fA-F]+\s+[TDRB]\s+((?:uniffi|ffi)_${Regex.escape(crateIdent)}_.+)$""")
+    val symRegex =
+      Regex("""^[0-9a-fA-F]+\s+[TDRB]\s+((?:uniffi|ffi)_${Regex.escape(crateIdent)}_.+)$""")
     val exportedSymbols =
       nmOut
         .lineSequence()
@@ -101,7 +111,9 @@ object LinuxStaticLibLocalizer {
         .toList()
 
     if (exportedSymbols.isEmpty()) {
-      error("No UniFFI C ABI symbols matching (uniffi|ffi)_${crateIdent}_ found in ${archive.absolutePath}")
+      error(
+        "No UniFFI C ABI symbols matching (uniffi|ffi)_${crateIdent}_ found in ${archive.absolutePath}"
+      )
     }
 
     val lldTool = findRustTool(toolchainBinDir, "rust-lld", "ld.lld", "lld")

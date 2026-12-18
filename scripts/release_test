@@ -1,0 +1,164 @@
+#!/bin/bash
+
+set -euo pipefail
+
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+TEST_ROOT=$(mktemp -d)
+trap 'rm -rf "${TEST_ROOT}"' EXIT
+
+function fail() {
+  echo "release_test: $1" >&2
+  exit 1
+}
+
+function initialize_repository() {
+  local repository="$1"
+  local branch="$2"
+  local version="$3"
+
+  git init -q -b "${branch}" "${repository}"
+  git -C "${repository}" config user.name "Release Test"
+  git -C "${repository}" config user.email "release-test@example.invalid"
+  mkdir -p "${repository}/scripts" "${repository}/kotlin"
+  cp "${SCRIPT_DIR}/release" "${repository}/scripts/release"
+  cp "${SCRIPT_DIR}/inc.functions.sh" "${repository}/scripts/inc.functions.sh"
+  chmod +x "${repository}/scripts/release"
+  printf 'krypto.version=%s\n' "${version}" >"${repository}/kotlin/gradle.properties"
+}
+
+function test_direct_snapshot_release() {
+  local repository="${TEST_ROOT}/direct-snapshot"
+  initialize_repository "${repository}" snapshot "0.1.0-SNAPSHOT"
+  git -C "${repository}" add .
+  git -C "${repository}" commit -q -m "release v0.1.0-SNAPSHOT"
+
+  local head_sha found
+  head_sha=$(git -C "${repository}" rev-parse HEAD)
+  found=$(cd "${repository}" && EXPECTED_RELEASE_SHA="${head_sha}" bash scripts/release --find)
+  [[ "${found}" == "${head_sha}" ]] || fail "direct snapshot release did not return trusted HEAD"
+}
+
+function test_merged_snapshot_release_returns_trusted_head() {
+  local repository="${TEST_ROOT}/merged-snapshot"
+  initialize_repository "${repository}" snapshot "0.1.0-SNAPSHOT"
+  git -C "${repository}" add .
+  git -C "${repository}" commit -q -m "initial"
+
+  git -C "${repository}" checkout -q -b prep-snapshot
+  git -C "${repository}" commit -q --allow-empty -m "release v0.1.0-SNAPSHOT"
+  git -C "${repository}" commit -q --allow-empty -m "post-release fixup"
+  git -C "${repository}" checkout -q snapshot
+  git -C "${repository}" merge -q --no-ff prep-snapshot -m "merge snapshot prep"
+
+  local head_sha found
+  head_sha=$(git -C "${repository}" rev-parse HEAD)
+  found=$(cd "${repository}" && EXPECTED_RELEASE_SHA="${head_sha}" bash scripts/release --find)
+  [[ "${found}" == "${head_sha}" ]] || fail "merged snapshot release did not return trusted HEAD"
+}
+
+function test_direct_and_merged_stable_release() {
+  local repository="${TEST_ROOT}/stable"
+  initialize_repository "${repository}" main "0.1.0"
+  git -C "${repository}" add .
+  git -C "${repository}" commit -q -m "release v0.1.0"
+
+  local head_sha found
+  head_sha=$(git -C "${repository}" rev-parse HEAD)
+  found=$(cd "${repository}" && EXPECTED_RELEASE_SHA="${head_sha}" bash scripts/release --find)
+  [[ "${found}" == "${head_sha}" ]] || fail "direct stable release did not return trusted HEAD"
+
+  git -C "${repository}" checkout -q -b prep-stable
+  git -C "${repository}" commit -q --allow-empty -m "release v0.1.1"
+  git -C "${repository}" checkout -q main
+  git -C "${repository}" merge -q --no-ff prep-stable -m "merge stable prep"
+
+  head_sha=$(git -C "${repository}" rev-parse HEAD)
+  found=$(cd "${repository}" && EXPECTED_RELEASE_SHA="${head_sha}" bash scripts/release --find)
+  [[ "${found}" == "${head_sha}" ]] || fail "merged stable release did not return trusted HEAD"
+}
+
+function test_snapshot_marker_on_main_fails_closed() {
+  local repository="${TEST_ROOT}/snapshot-on-main"
+  initialize_repository "${repository}" main "0.1.0-SNAPSHOT"
+  git -C "${repository}" add .
+  git -C "${repository}" commit -q -m "release v0.1.0-SNAPSHOT"
+
+  if (cd "${repository}" && bash scripts/release --find >/dev/null 2>&1); then
+    fail "snapshot marker on main should have failed closed"
+  fi
+}
+
+function test_stable_marker_on_snapshot_fails_closed() {
+  local repository="${TEST_ROOT}/stable-on-snapshot"
+  initialize_repository "${repository}" snapshot "0.1.0-SNAPSHOT"
+  git -C "${repository}" add .
+  git -C "${repository}" commit -q -m "release v0.1.0"
+
+  if (cd "${repository}" && bash scripts/release --find >/dev/null 2>&1); then
+    fail "stable marker on snapshot should have failed closed"
+  fi
+}
+
+function test_main_merge_skips_snapshot_release_marker() {
+  local repository="${TEST_ROOT}/main-merge-snapshot"
+  initialize_repository "${repository}" main "0.1.0"
+  git -C "${repository}" add .
+  git -C "${repository}" commit -q -m "initial"
+
+  git -C "${repository}" checkout -q -b snapshot
+  git -C "${repository}" commit -q --allow-empty -m "release v0.1.0-SNAPSHOT"
+  git -C "${repository}" checkout -q main
+  git -C "${repository}" merge -q --no-ff snapshot -m "merge snapshot"
+
+  local found
+  found=$(cd "${repository}" && bash scripts/release --find)
+  [[ -z "${found}" ]] || fail "merging snapshot into main triggered a release: ${found}"
+}
+
+function test_version_branch_mismatch_fails_closed() {
+  local repository="${TEST_ROOT}/version-mismatch"
+  initialize_repository "${repository}" snapshot "0.1.0"
+  git -C "${repository}" add .
+  git -C "${repository}" commit -q -m "release v0.1.0-SNAPSHOT"
+
+  if (cd "${repository}" && bash scripts/release --find >/dev/null 2>&1); then
+    fail "snapshot release with non-SNAPSHOT version should have failed closed"
+  fi
+}
+
+function test_expected_sha_mismatch_fails_closed() {
+  local repository="${TEST_ROOT}/sha-mismatch"
+  initialize_repository "${repository}" snapshot "0.1.0-SNAPSHOT"
+  git -C "${repository}" add .
+  git -C "${repository}" commit -q -m "release v0.1.0-SNAPSHOT"
+
+  if (
+    cd "${repository}" && \
+      EXPECTED_RELEASE_SHA="0000000000000000000000000000000000000000" \
+        bash scripts/release --find >/dev/null 2>&1
+  ); then
+    fail "EXPECTED_RELEASE_SHA mismatch should have failed closed"
+  fi
+}
+
+function test_non_release_commit_skips_cleanly() {
+  local repository="${TEST_ROOT}/non-release"
+  initialize_repository "${repository}" snapshot "0.1.0-SNAPSHOT"
+  git -C "${repository}" add .
+  git -C "${repository}" commit -q -m "regular chore commit"
+
+  local found
+  found=$(cd "${repository}" && bash scripts/release --find)
+  [[ -z "${found}" ]] || fail "non-release commit unexpectedly resolved release SHA: ${found}"
+}
+
+test_direct_snapshot_release
+test_merged_snapshot_release_returns_trusted_head
+test_direct_and_merged_stable_release
+test_snapshot_marker_on_main_fails_closed
+test_stable_marker_on_snapshot_fails_closed
+test_main_merge_skips_snapshot_release_marker
+test_version_branch_mismatch_fails_closed
+test_expected_sha_mismatch_fails_closed
+test_non_release_commit_skips_cleanly
+echo "release_test: all checks passed"

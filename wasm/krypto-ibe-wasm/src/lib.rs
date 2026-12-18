@@ -58,8 +58,13 @@ impl WasmIbeScheme {
             let threshold = r.read_u32()?;
             let key_servers = r.read_vec_string()?;
             r.finish()?;
-            self.inner
-                .derive_key(purpose, &base_key, &encrypted_shares, threshold, &key_servers)
+            self.inner.derive_key(
+                purpose,
+                &base_key,
+                &encrypted_shares,
+                threshold,
+                &key_servers,
+            )
         })())
     }
 

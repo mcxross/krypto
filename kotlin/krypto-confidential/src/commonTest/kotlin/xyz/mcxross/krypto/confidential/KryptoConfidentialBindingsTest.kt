@@ -80,14 +80,13 @@ class KryptoConfidentialBindingsTest {
     val aptos = ConfidentialAssetScheme.fromPreset(ConfidentialAssetPreset.APTOS)
     val keyPair = aptos.generateKeypair()
     val values = listOf(0uL, 1uL, 42uL, 65_535uL)
-    val encrypted =
-      values.map { value ->
-        aptos.encrypt(
-          publicKey = keyPair.publicKey,
-          amount = value,
-          randomness = null,
-        )
-      }
+    val encrypted = values.map { value ->
+      aptos.encrypt(
+        publicKey = keyPair.publicKey,
+        amount = value,
+        randomness = null,
+      )
+    }
     val range =
       aptos.rangeProve(
         values = values,
@@ -123,14 +122,13 @@ class KryptoConfidentialBindingsTest {
           )
       )
     val bigValues = listOf(100_000uL, 1_000_000uL)
-    val bigEncrypted =
-      bigValues.map { value ->
-        custom.encrypt(
-          publicKey = keyPair.publicKey,
-          amount = value,
-          randomness = null,
-        )
-      }
+    val bigEncrypted = bigValues.map { value ->
+      custom.encrypt(
+        publicKey = keyPair.publicKey,
+        amount = value,
+        randomness = null,
+      )
+    }
     val customRange =
       custom.rangeProve(
         values = bigValues,

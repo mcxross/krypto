@@ -35,7 +35,7 @@ modules=(krypto-core krypto-pq krypto-ibe krypto-zkp krypto-confidential)
 for artifact in "${modules[@]}"; do
   lib="lib${artifact//-/_}_ffi"
 
-  for suffix in "" "-jvm" "-android" "-iosarm64" "-iossimulatorarm64" "-iosx64" "-macosarm64" "-linuxarm64" "-linuxx64" "-wasm-js" "-js"; do
+  for suffix in "" "-jvm" "-android" "-iosarm64" "-iossimulatorarm64" "-macosarm64" "-linuxarm64" "-linuxx64" "-wasm-js" "-js"; do
     pkg="${artifact}${suffix}"
     check "${pkg} module" test -f "${base}/${pkg}/${version}/${pkg}-${version}.module"
     check "${pkg} pom" test -f "${base}/${pkg}/${version}/${pkg}-${version}.pom"
@@ -63,11 +63,19 @@ for artifact in "${modules[@]}"; do
     done
   fi
 
-  for target in iosarm64:ios_arm64 iossimulatorarm64:ios_simulator_arm64 iosx64:ios_x64 macosarm64:macos_arm64; do
+  for target in iosarm64:ios_arm64 iossimulatorarm64:ios_simulator_arm64 macosarm64:macos_arm64; do
     pkg="${artifact}-${target%%:*}"
     klib="${base}/${pkg}/${version}/${pkg}-${version}-cinterop-rust.klib"
     check "${pkg} klib ${lib}.a" has_entry "${klib}" "default/targets/${target#*:}/included/${lib}.a"
   done
+
+  if [[ "${profile}" == "all" ]]; then
+    for target in linuxarm64:linux_arm64 linuxx64:linux_x64; do
+      pkg="${artifact}-${target%%:*}"
+      klib="${base}/${pkg}/${version}/${pkg}-${version}-cinterop-rust.klib"
+      check "${pkg} klib ${lib}.a" has_entry "${klib}" "default/targets/${target#*:}/included/${lib}.a"
+    done
+  fi
 done
 
 if [[ ${failures} -ne 0 ]]; then

@@ -172,7 +172,10 @@ mod tests {
 
         let uncompressed = normalize_public_key(&kp.public_key, false).unwrap();
         assert_eq!(uncompressed.len(), SECP256R1_UNCOMPRESSED_PUBLIC_KEY_LENGTH);
-        assert_eq!(normalize_public_key(&uncompressed, true).unwrap(), kp.public_key);
+        assert_eq!(
+            normalize_public_key(&uncompressed, true).unwrap(),
+            kp.public_key
+        );
 
         let rec = sign_recoverable(kp.private_key, msg).unwrap();
         assert_eq!(recover_public_key(msg, &rec).unwrap(), kp.public_key);

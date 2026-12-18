@@ -21,9 +21,11 @@ class KryptoPublishPlugin : Plugin<Project> {
 
       pom {
         name.set(target.name)
-        description.set("Kotlin Multiplatform cryptography bindings (${target.name}) via Gobley UniFFI")
+        description.set(
+          "Kotlin Multiplatform cryptography bindings (${target.name}) via Gobley UniFFI"
+        )
         inceptionYear.set("2026")
-        url.set("https://github.com/mcxross/mcxross-crypto")
+        url.set("https://github.com/mcxross/krypto")
 
         licenses {
           license {
@@ -42,9 +44,9 @@ class KryptoPublishPlugin : Plugin<Project> {
         }
 
         scm {
-          url.set("https://github.com/mcxross/mcxross-crypto")
-          connection.set("scm:git:ssh://github.com/mcxross/mcxross-crypto.git")
-          developerConnection.set("scm:git:ssh://github.com/mcxross/mcxross-crypto.git")
+          url.set("https://github.com/mcxross/krypto")
+          connection.set("scm:git:ssh://github.com/mcxross/krypto.git")
+          developerConnection.set("scm:git:ssh://github.com/mcxross/krypto.git")
         }
       }
 

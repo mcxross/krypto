@@ -360,7 +360,9 @@ mod tests {
         let scheme = ConfidentialAssetScheme::from_preset(ConfidentialAssetPreset::Aptos);
         let pair = scheme.generate_keypair();
         assert_eq!(
-            scheme.public_key_from_private(pair.private_key.clone()).unwrap(),
+            scheme
+                .public_key_from_private(pair.private_key.clone())
+                .unwrap(),
             pair.public_key
         );
 
@@ -604,8 +606,7 @@ mod tests {
             let new_handles = handles(&sender_pair.public_key, &new_randomness);
             let transfer_commitments =
                 commitments(&blinding_base, &transfer_values, &transfer_randomness);
-            let transfer_sender_handles =
-                handles(&sender_pair.public_key, &transfer_randomness);
+            let transfer_sender_handles = handles(&sender_pair.public_key, &transfer_randomness);
             let transfer_recipient_handles =
                 handles(&recipient_pair.public_key, &transfer_randomness);
             let effective_new_handles = handles(&effective_pair.public_key, &new_randomness);

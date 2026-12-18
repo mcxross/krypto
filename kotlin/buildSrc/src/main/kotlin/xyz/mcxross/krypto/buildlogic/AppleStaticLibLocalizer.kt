@@ -18,7 +18,6 @@ object AppleStaticLibLocalizer {
       "x86_64-apple-darwin" to AppleArchPlatform("x86_64", "macos", "11.0"),
       "aarch64-apple-ios" to AppleArchPlatform("arm64", "ios", "13.0"),
       "aarch64-apple-ios-sim" to AppleArchPlatform("arm64", "ios-simulator", "13.0"),
-      "x86_64-apple-ios" to AppleArchPlatform("x86_64", "ios-simulator", "13.0"),
     )
 
   private fun findTool(name: String): String {
@@ -33,10 +32,9 @@ object AppleStaticLibLocalizer {
     val rustlibDir = toolchainBinDir.parentFile?.resolve("lib/rustlib")
     if (rustlibDir != null && rustlibDir.isDirectory) {
       val bundled =
-        rustlibDir
-          .walkTopDown()
-          .maxDepth(4)
-          .firstOrNull { it.isFile && it.name == "rust-objcopy" && it.canExecute() }
+        rustlibDir.walkTopDown().maxDepth(4).firstOrNull {
+          it.isFile && it.name == "rust-objcopy" && it.canExecute()
+        }
       if (bundled != null) return bundled.absolutePath
     }
     val pathDirs =
@@ -53,8 +51,8 @@ object AppleStaticLibLocalizer {
   }
 
   /**
-   * Relinks an Apple Rust staticlib archive with `ld -r -S -exported_symbols_list ... -u ...` so only
-   * this module's UniFFI C ABI entrypoints remain globally visible (`T`), then strips dead
+   * Relinks an Apple Rust staticlib archive with `ld -r -S -exported_symbols_list ... -u ...` so
+   * only this module's UniFFI C ABI entrypoints remain globally visible (`T`), then strips dead
    * `panic = "abort"` unwind sections via `rust-objcopy` so multiple `krypto-*` modules link
    * together without duplicate symbols or exceeding Apple's 3-personality compact unwind limit.
    */
@@ -80,7 +78,8 @@ object AppleStaticLibLocalizer {
     val nmOut = nmProc.inputStream.bufferedReader().readText()
     nmProc.waitFor()
 
-    val prefixRegex = Regex("""^[0-9a-fA-F]+ [TDSBR] (_(?:uniffi|ffi)_${Regex.escape(crateIdent)}_.+)$""")
+    val prefixRegex =
+      Regex("""^[0-9a-fA-F]+ [TDSBR] (_(?:uniffi|ffi)_${Regex.escape(crateIdent)}_.+)$""")
     val exportedSymbols =
       nmOut
         .lineSequence()
@@ -90,7 +89,9 @@ object AppleStaticLibLocalizer {
         .toList()
 
     if (exportedSymbols.isEmpty()) {
-      error("No UniFFI C ABI symbols matching _(uniffi|ffi)_${crateIdent}_ found in ${archive.absolutePath}")
+      error(
+        "No UniFFI C ABI symbols matching _(uniffi|ffi)_${crateIdent}_ found in ${archive.absolutePath}"
+      )
     }
 
     val tmpDir = Files.createTempDirectory("krypto-localize-${crateIdent}").toFile()

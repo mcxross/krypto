@@ -9,9 +9,9 @@ import xyz.mcxross.krypto.confidential.KryptoConfidentialException
 import xyz.mcxross.krypto.core.KryptoCoreException
 import xyz.mcxross.krypto.core.mnemonicGenerate
 import xyz.mcxross.krypto.ibe.IbePreset
+import xyz.mcxross.krypto.ibe.IbeScheme
 import xyz.mcxross.krypto.ibe.KryptoIbeException
 import xyz.mcxross.krypto.ibe.bls12381DerivePublicKeyG2
-import xyz.mcxross.krypto.ibe.IbeScheme
 
 class MultiModuleSmokeTest {
   @Test

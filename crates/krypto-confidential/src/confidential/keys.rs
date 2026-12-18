@@ -8,9 +8,7 @@ use krypto_error::{KryptoError, KryptoResult};
 use rand::thread_rng;
 use zeroize::Zeroize;
 
-use super::{
-    fixed, nonzero_canonical_scalar, TwistedEd25519KeyPairBytes, WIDE_SCALAR_BYTES,
-};
+use super::{fixed, nonzero_canonical_scalar, TwistedEd25519KeyPairBytes, WIDE_SCALAR_BYTES};
 
 pub(crate) fn generate_keypair(blinding_base: &RistrettoPoint) -> TwistedEd25519KeyPairBytes {
     let mut rng = thread_rng();

@@ -112,11 +112,7 @@ pub fn slip10_derive_hardened(
 }
 
 /// Derives a hardened SLIP-0010 node from `seed` under `master_key` along a string path.
-pub fn slip10_derive_path(
-    master_key: &[u8],
-    seed: &[u8],
-    path: &str,
-) -> KryptoResult<Slip10Node> {
+pub fn slip10_derive_path(master_key: &[u8], seed: &[u8], path: &str) -> KryptoResult<Slip10Node> {
     let steps = parse_derivation_path(path)?;
     let mut indexes = Vec::with_capacity(steps.len());
     for (index, hardened) in steps {
@@ -217,17 +213,16 @@ pub fn derive_private_key(
     path: &str,
 ) -> KryptoResult<Vec<u8>> {
     let mut seed = bip39::to_seed(phrase, passphrase)?;
-    let result = match scheme {
-        SignatureScheme::Ed25519 => {
-            slip10_derive_path(ED25519_SLIP10_MASTER_KEY, &seed, path).map(|n| n.secret.to_vec())
-        }
-        SignatureScheme::MlDsa65 => {
-            slip10_derive_path(MLDSA65_SLIP10_MASTER_KEY, &seed, path).map(|n| n.secret.to_vec())
-        }
-        SignatureScheme::Secp256k1 | SignatureScheme::Secp256r1 => {
-            bip32_derive_private_key(&seed, path)
-        }
-    };
+    let result =
+        match scheme {
+            SignatureScheme::Ed25519 => slip10_derive_path(ED25519_SLIP10_MASTER_KEY, &seed, path)
+                .map(|n| n.secret.to_vec()),
+            SignatureScheme::MlDsa65 => slip10_derive_path(MLDSA65_SLIP10_MASTER_KEY, &seed, path)
+                .map(|n| n.secret.to_vec()),
+            SignatureScheme::Secp256k1 | SignatureScheme::Secp256r1 => {
+                bip32_derive_private_key(&seed, path)
+            }
+        };
     seed.zeroize();
     result
 }
@@ -274,7 +269,12 @@ pub fn derive_keypair(
     })
 }
 
-#[cfg(all(test, feature = "ed25519", feature = "secp256k1", feature = "secp256r1"))]
+#[cfg(all(
+    test,
+    feature = "ed25519",
+    feature = "secp256k1",
+    feature = "secp256r1"
+))]
 mod tests {
     use super::*;
 

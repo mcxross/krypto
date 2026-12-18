@@ -25,7 +25,7 @@ version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 authors = ["McXross <oss@mcxross.xyz>"]
-repository = "https://github.com/mcxross/mcxross-crypto"
+repository = "https://github.com/mcxross/krypto"
 
 [workspace.dependencies]
 # Internal workspace crates

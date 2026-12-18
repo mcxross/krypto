@@ -8,9 +8,7 @@ use std::sync::{Arc, OnceLock, RwLock};
 
 use bulletproofs::PedersenGens;
 use curve25519_dalek_ng::{
-    constants::RISTRETTO_BASEPOINT_POINT,
-    ristretto::RistrettoPoint,
-    traits::Identity,
+    constants::RISTRETTO_BASEPOINT_POINT, ristretto::RistrettoPoint, traits::Identity,
 };
 use krypto_error::{KryptoError, KryptoResult};
 use merlin::Transcript;

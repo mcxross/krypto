@@ -149,7 +149,11 @@ pub fn secp256k1_verify_sha3_256(
     message: Vec<u8>,
     signature: Vec<u8>,
 ) -> Result<bool, KryptoCoreError> {
-    Ok(secp256k1::verify_sha3_256(&public_key, &message, &signature)?)
+    Ok(secp256k1::verify_sha3_256(
+        &public_key,
+        &message,
+        &signature,
+    )?)
 }
 
 #[uniffi::export]
@@ -173,7 +177,10 @@ pub fn secp256k1_sign_recoverable_keccak256(
     private_key: Vec<u8>,
     message: Vec<u8>,
 ) -> Result<Vec<u8>, KryptoCoreError> {
-    Ok(secp256k1::sign_recoverable_keccak256(private_key, &message)?)
+    Ok(secp256k1::sign_recoverable_keccak256(
+        private_key,
+        &message,
+    )?)
 }
 
 #[uniffi::export]
@@ -181,7 +188,9 @@ pub fn secp256k1_recover_public_key_keccak256(
     message: Vec<u8>,
     signature: Vec<u8>,
 ) -> Result<Vec<u8>, KryptoCoreError> {
-    Ok(secp256k1::recover_public_key_keccak256(&message, &signature)?)
+    Ok(secp256k1::recover_public_key_keccak256(
+        &message, &signature,
+    )?)
 }
 
 // --- Secp256r1 ---
@@ -232,7 +241,11 @@ pub fn secp256r1_verify_sha3_256(
     message: Vec<u8>,
     signature: Vec<u8>,
 ) -> Result<bool, KryptoCoreError> {
-    Ok(secp256r1::verify_sha3_256(&public_key, &message, &signature)?)
+    Ok(secp256r1::verify_sha3_256(
+        &public_key,
+        &message,
+        &signature,
+    )?)
 }
 
 #[uniffi::export]

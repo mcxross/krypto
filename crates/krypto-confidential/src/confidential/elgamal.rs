@@ -4,9 +4,7 @@
 //! Twisted ElGamal encryption, homomorphic combination, and bounded decryption.
 
 use curve25519_dalek_ng::{
-    constants::RISTRETTO_BASEPOINT_POINT,
-    ristretto::RistrettoPoint,
-    scalar::Scalar,
+    constants::RISTRETTO_BASEPOINT_POINT, ristretto::RistrettoPoint, scalar::Scalar,
     traits::Identity,
 };
 use krypto_error::KryptoResult;
@@ -14,9 +12,7 @@ use rand::thread_rng;
 use zeroize::Zeroize;
 
 use super::dlog::solve_bounded_discrete_log;
-use super::{
-    canonical_scalar, nonzero_canonical_scalar, point, TwistedElGamalCiphertextBytes,
-};
+use super::{canonical_scalar, nonzero_canonical_scalar, point, TwistedElGamalCiphertextBytes};
 
 pub(crate) fn encrypt(
     public_key: &[u8],

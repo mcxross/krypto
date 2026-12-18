@@ -110,11 +110,9 @@ impl BatchEncryptor {
         plaintext_bcs: Vec<u8>,
         associated_data_bcs: Vec<u8>,
     ) -> Result<Vec<u8>, KryptoConfidentialError> {
-        Ok(self.inner.encrypt(
-            &encryption_key_bcs,
-            &plaintext_bcs,
-            &associated_data_bcs,
-        )?)
+        Ok(self
+            .inner
+            .encrypt(&encryption_key_bcs, &plaintext_bcs, &associated_data_bcs)?)
     }
 }
 
@@ -336,9 +334,7 @@ pub struct ConfidentialWithdrawStatementBytes {
     pub new_auditor_handles: Vec<Vec<u8>>,
 }
 
-impl From<ConfidentialWithdrawStatementBytes>
-    for confidential::ConfidentialWithdrawStatementBytes
-{
+impl From<ConfidentialWithdrawStatementBytes> for confidential::ConfidentialWithdrawStatementBytes {
     fn from(v: ConfidentialWithdrawStatementBytes) -> Self {
         Self {
             sender_address: v.sender_address,
@@ -432,9 +428,7 @@ pub struct ConfidentialTransferStatementBytes {
     pub auditor_transfer_handles: Vec<Vec<u8>>,
 }
 
-impl From<ConfidentialTransferStatementBytes>
-    for confidential::ConfidentialTransferStatementBytes
-{
+impl From<ConfidentialTransferStatementBytes> for confidential::ConfidentialTransferStatementBytes {
     fn from(v: ConfidentialTransferStatementBytes) -> Self {
         Self {
             sender_address: v.sender_address,

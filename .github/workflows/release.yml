@@ -2,13 +2,16 @@ name: Kotlin Release
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, snapshot ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, snapshot ]
     paths:
       - '.github/workflows/release.yml'
       - 'scripts/release'
+      - 'scripts/release_test'
       - 'scripts/verify-publication'
+      - 'scripts/zig/**'
+      - 'wasm/**'
       - 'kotlin/*.gradle.kts'
       - 'kotlin/*/build.gradle.kts'
       - 'kotlin/buildSrc/**'
@@ -30,22 +33,37 @@ jobs:
     outputs:
       commit: ${{ steps.find.outputs.commit }}
       publish: ${{ steps.find.outputs.publish }}
+      is_snapshot: ${{ steps.find.outputs.is_snapshot }}
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+      - name: Verify release routing rules
+        run: bash scripts/release_test
       - name: Find release commit
         id: find
         run: |
           if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
-            commit=$(bash scripts/release --find)
-            publish=true
+            commit=$(EXPECTED_RELEASE_SHA="${GITHUB_SHA}" bash scripts/release --find)
+            if [[ -n "${commit}" ]]; then
+              publish=true
+            else
+              publish=false
+            fi
           else
             commit=${GITHUB_SHA}
             publish=false
           fi
+          version=$(grep '^krypto.version=' kotlin/gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          if [[ "${version}" == *"-SNAPSHOT" ]]; then
+            is_snapshot=true
+          else
+            is_snapshot=false
+          fi
           echo "commit=${commit}" >> "$GITHUB_OUTPUT"
           echo "publish=${publish}" >> "$GITHUB_OUTPUT"
+          echo "is_snapshot=${is_snapshot}" >> "$GITHUB_OUTPUT"
+          echo "Release commit: ${commit:-none}, publish: ${publish}, version: ${version}, is_snapshot: ${is_snapshot}"
 
   build:
     name: Build ${{ matrix.name }}
@@ -74,14 +92,14 @@ jobs:
               :krypto-zkp:cargoBuildAndroidX64Release :krypto-zkp:cargoBuildAndroidX86Release
               :krypto-confidential:cargoBuildAndroidX64Release :krypto-confidential:cargoBuildAndroidX86Release
           - name: ios
-            rust-targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+            rust-targets: aarch64-apple-ios,aarch64-apple-ios-sim
             gradle-props: ""
             tasks: >
-              :krypto-core:cargoBuildIosArm64Release :krypto-core:cargoBuildIosSimulatorArm64Release :krypto-core:cargoBuildIosX64Release
-              :krypto-pq:cargoBuildIosArm64Release :krypto-pq:cargoBuildIosSimulatorArm64Release :krypto-pq:cargoBuildIosX64Release
-              :krypto-ibe:cargoBuildIosArm64Release :krypto-ibe:cargoBuildIosSimulatorArm64Release :krypto-ibe:cargoBuildIosX64Release
-              :krypto-zkp:cargoBuildIosArm64Release :krypto-zkp:cargoBuildIosSimulatorArm64Release :krypto-zkp:cargoBuildIosX64Release
-              :krypto-confidential:cargoBuildIosArm64Release :krypto-confidential:cargoBuildIosSimulatorArm64Release :krypto-confidential:cargoBuildIosX64Release
+              :krypto-core:cargoBuildIosArm64Release :krypto-core:cargoBuildIosSimulatorArm64Release
+              :krypto-pq:cargoBuildIosArm64Release :krypto-pq:cargoBuildIosSimulatorArm64Release
+              :krypto-ibe:cargoBuildIosArm64Release :krypto-ibe:cargoBuildIosSimulatorArm64Release
+              :krypto-zkp:cargoBuildIosArm64Release :krypto-zkp:cargoBuildIosSimulatorArm64Release
+              :krypto-confidential:cargoBuildIosArm64Release :krypto-confidential:cargoBuildIosSimulatorArm64Release
           - name: macos
             rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
             gradle-props: ""
@@ -101,6 +119,15 @@ jobs:
               :krypto-ibe:cargoBuildLinuxArm64Release :krypto-ibe:cargoBuildLinuxX64Release
               :krypto-zkp:cargoBuildLinuxArm64Release :krypto-zkp:cargoBuildLinuxX64Release
               :krypto-confidential:cargoBuildLinuxArm64Release :krypto-confidential:cargoBuildLinuxX64Release
+          - name: wasm
+            rust-targets: wasm32-unknown-unknown
+            gradle-props: ""
+            zig: true
+            wasm_bindgen: true
+            tasks: >
+              :krypto-core:buildKryptoWasm :krypto-pq:buildKryptoWasm
+              :krypto-ibe:buildKryptoWasm :krypto-zkp:buildKryptoWasm
+              :krypto-confidential:buildKryptoWasm
     steps:
       - uses: actions/checkout@v6
         with:
@@ -114,14 +141,59 @@ jobs:
         uses: dtolnay/rust-toolchain@1.96.1
         with:
           targets: ${{ matrix.rust-targets }}
-      - name: Install Zig for Linux cross-linking
+      - name: Resolve Zig 0.17.0 (pinned)
         if: matrix.zig
-        run: brew install zig
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          version = "0.17.0"
+          with urllib.request.urlopen("https://ziglang.org/download/index.json") as resp:
+              data = json.load(resp)
+
+          arch = os.uname().machine
+          zig_arch = "aarch64" if arch == "arm64" else "x86_64"
+          entry = data[version][f"{zig_arch}-macos"]
+          tarball = entry["tarball"]
+          shasum = entry["shasum"]
+          filename = tarball.rsplit("/", 1)[-1]
+          dirname = filename[:-7] if filename.endswith(".tar.xz") else filename
+
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"ZIG_URL={tarball}\n")
+              f.write(f"ZIG_SHA256={shasum}\n")
+              f.write(f"ZIG_DIR={dirname}\n")
+          PY
+      - name: Install Zig 0.17.0
+        if: matrix.zig
+        run: |
+          curl -fL --retry 3 "$ZIG_URL" -o "$RUNNER_TEMP/zig.tar.xz"
+          echo "${ZIG_SHA256}  ${RUNNER_TEMP}/zig.tar.xz" | shasum -a 256 --check
+          tar -xf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$ZIG_DIR" >> "$GITHUB_PATH"
+      - name: Install wasm-bindgen 0.2.130 (pinned)
+        if: matrix.wasm_bindgen
+        run: |
+          arch=$(uname -m)
+          if [[ "$arch" == "arm64" ]]; then
+            wb_arch="aarch64-apple-darwin"
+            wb_sha="b90ddb9357f584b1af897d58ad77e4cce2b48fc17e2a967bc249a87f72809444"
+          else
+            wb_arch="x86_64-apple-darwin"
+            wb_sha="eb209c115b7cb95832423c1aa3f4d06d6c53f63ef74fc4b6fb79ef0b2eea5f10"
+          fi
+          wb_dir="wasm-bindgen-0.2.130-${wb_arch}"
+          curl -fL --retry 3 "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/${wb_dir}.tar.gz" -o "$RUNNER_TEMP/wasm-bindgen.tar.gz"
+          echo "${wb_sha}  ${RUNNER_TEMP}/wasm-bindgen.tar.gz" | shasum -a 256 --check
+          tar -xzf "$RUNNER_TEMP/wasm-bindgen.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$wb_dir" >> "$GITHUB_PATH"
       - uses: ./.github/actions/cache-gradle
-      - name: Build Rust libraries
+      - name: Build Rust & WASM artifacts
         working-directory: kotlin
-        run: ./gradlew ${{ matrix.tasks }} ${{ matrix.gradle-props }} -PincludeSamples=false --no-build-cache
-      - name: Upload Rust libraries
+        run: ./gradlew ${{ matrix.tasks }} ${{ matrix.gradle-props }} -PincludeSamples=false --no-build-cache --no-configuration-cache
+      - name: Upload Rust & WASM artifacts
         uses: actions/upload-artifact@v4
         with:
           name: rust-${{ matrix.name }}
@@ -133,16 +205,19 @@ jobs:
             !target/*-apple-ios*/release/libkrypto_*_ffi.dylib
             kotlin/krypto-*/build/taskOutputCache/cargoBuild*Release/
             kotlin/krypto-*/build/generated/uniffi/
+            kotlin/krypto-*/build/generated/kryptoWasm/
           if-no-files-found: error
           retention-days: 1
 
   publish:
-    name: ${{ needs.plan.outputs.publish == 'true' && 'Publish to Maven Central' || 'Assemble publication' }}
+    name: ${{ needs.plan.outputs.publish == 'true' && (needs.plan.outputs.is_snapshot == 'true' && 'Publish Snapshot to Maven Central' || 'Publish Release to Maven Central') || 'Assemble publication' }}
     needs: [ plan, build ]
     runs-on: macos-latest
     environment: ${{ needs.plan.outputs.publish == 'true' && 'Sonatype' || '' }}
     env:
       PUBLISH: ${{ needs.plan.outputs.publish }}
+      IS_SNAPSHOT: ${{ needs.plan.outputs.is_snapshot }}
+      SIGN: ${{ needs.plan.outputs.publish == 'true' && needs.plan.outputs.is_snapshot != 'true' }}
       GRADLE_ARGS: >-
         -Pkrypto.prebuiltRust=true
         -Pkrypto.uniffiBuildTarget=androidArm64
@@ -168,19 +243,26 @@ jobs:
       - name: Assemble publication
         working-directory: kotlin
         env:
-          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ needs.plan.outputs.publish == 'true' && secrets.SONATYPE_SIGNING_KEY || '' }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ needs.plan.outputs.publish == 'true' && secrets.SONATYPE_SIGNING_KEY_PASSWORD || '' }}
-        run: ./gradlew publishToMavenLocal $GRADLE_ARGS -PenableSigning=$PUBLISH -Dmaven.repo.local="$RUNNER_TEMP/m2"
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ needs.plan.outputs.publish == 'true' && needs.plan.outputs.is_snapshot != 'true' && secrets.SONATYPE_SIGNING_KEY || '' }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ needs.plan.outputs.publish == 'true' && needs.plan.outputs.is_snapshot != 'true' && secrets.SONATYPE_SIGNING_KEY_PASSWORD || '' }}
+        run: ./gradlew publishToMavenLocal $GRADLE_ARGS -PenableSigning=$SIGN -Dmaven.repo.local="$RUNNER_TEMP/m2"
       - name: Verify publication
         run: |
-          version=$(grep '^krypto.version=' kotlin/gradle.properties | cut -d= -f2)
+          version=$(grep '^krypto.version=' kotlin/gradle.properties | cut -d= -f2 | tr -d '[:space:]')
           bash scripts/verify-publication "$RUNNER_TEMP/m2" "${version}" all
-      - name: Publish to Sonatype (Maven Central)
-        if: needs.plan.outputs.publish == 'true'
+      - name: Publish Snapshot to Sonatype (Maven Central)
+        if: needs.plan.outputs.publish == 'true' && needs.plan.outputs.is_snapshot == 'true'
+        working-directory: kotlin
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.SONATYPE_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.SONATYPE_PASSWORD }}
+        run: ./gradlew publishToMavenCentral $GRADLE_ARGS -PenableSigning=false
+      - name: Publish & Release to Sonatype (Maven Central)
+        if: needs.plan.outputs.publish == 'true' && needs.plan.outputs.is_snapshot != 'true'
         working-directory: kotlin
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.SONATYPE_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.SONATYPE_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SONATYPE_SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SONATYPE_SIGNING_KEY_PASSWORD }}
-        run: ./gradlew publishAndReleaseToMavenCentral $GRADLE_ARGS
+        run: ./gradlew publishAndReleaseToMavenCentral $GRADLE_ARGS -PenableSigning=true

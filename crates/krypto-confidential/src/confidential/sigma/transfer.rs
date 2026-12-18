@@ -4,9 +4,7 @@
 //! Confidential-asset transfer sigma protocol (all auditor modes).
 
 use curve25519_dalek_ng::{
-    constants::RISTRETTO_BASEPOINT_POINT,
-    ristretto::RistrettoPoint,
-    scalar::Scalar,
+    constants::RISTRETTO_BASEPOINT_POINT, ristretto::RistrettoPoint, scalar::Scalar,
     traits::Identity,
 };
 use krypto_error::{KryptoError, KryptoResult};
@@ -148,8 +146,7 @@ fn transfer_transform(
     output.extend_from_slice(
         &stmt.points[new_commitments_start..new_commitments_start + available_chunks],
     );
-    output
-        .extend_from_slice(&stmt.points[new_handles_start..new_handles_start + available_chunks]);
+    output.extend_from_slice(&stmt.points[new_handles_start..new_handles_start + available_chunks]);
     if has_effective_auditor {
         output.extend_from_slice(
             &stmt.points[effective_start + 1..effective_start + 1 + available_chunks],

@@ -15,6 +15,9 @@ fn main() {
             .join("uniffi-exports.map")
             .canonicalize()
             .expect("ffi/uniffi-exports.map exists");
-        println!("cargo:rustc-link-arg-cdylib=-Wl,--version-script={}", map.display());
+        println!(
+            "cargo:rustc-link-arg-cdylib=-Wl,--version-script={}",
+            map.display()
+        );
     }
 }

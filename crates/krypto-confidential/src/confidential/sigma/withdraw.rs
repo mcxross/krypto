@@ -4,9 +4,7 @@
 //! Confidential-asset withdrawal/normalization sigma protocol.
 
 use curve25519_dalek_ng::{
-    constants::RISTRETTO_BASEPOINT_POINT,
-    ristretto::RistrettoPoint,
-    scalar::Scalar,
+    constants::RISTRETTO_BASEPOINT_POINT, ristretto::RistrettoPoint, scalar::Scalar,
     traits::Identity,
 };
 use krypto_error::{KryptoError, KryptoResult};
@@ -66,7 +64,9 @@ fn withdraw_transform(
     let new_commitments_start = 3 + 2 * chunk_count;
     let new_handles_start = 3 + 3 * chunk_count;
     let mut output = vec![stmt.points[1]];
-    output.extend_from_slice(&stmt.points[new_commitments_start..new_commitments_start + chunk_count]);
+    output.extend_from_slice(
+        &stmt.points[new_commitments_start..new_commitments_start + chunk_count],
+    );
     output.extend_from_slice(&stmt.points[new_handles_start..new_handles_start + chunk_count]);
     if has_auditor {
         let auditor_handles_start = 3 + 4 * chunk_count + 1;
@@ -230,6 +230,14 @@ pub(crate) fn verify(
         &stmt,
         proof,
         |s, w| withdraw_psi(s, w, chunk_count, has_auditor, profile.range_bit_width),
-        |s| withdraw_transform(s, chunk_count, has_auditor, input.amount, profile.range_bit_width),
+        |s| {
+            withdraw_transform(
+                s,
+                chunk_count,
+                has_auditor,
+                input.amount,
+                profile.range_bit_width,
+            )
+        },
     )
 }

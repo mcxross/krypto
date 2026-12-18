@@ -153,7 +153,8 @@ impl BatchEncryptor {
         let kp = ed25519::generate_keypair();
         let verification_key = kp.public_key;
 
-        let mut id_preimage = Vec::with_capacity(verification_key.len() + associated_data_bcs.len());
+        let mut id_preimage =
+            Vec::with_capacity(verification_key.len() + associated_data_bcs.len());
         id_preimage.extend_from_slice(&verification_key);
         id_preimage.extend_from_slice(associated_data_bcs);
         let id = self.hash_to_fr(&id_preimage);
@@ -244,8 +245,8 @@ fn parse_encryption_key(input: &[u8]) -> KryptoResult<(G2Affine, G2Affine)> {
     if offset != input.len() || sig_mpk_bytes.len() != G2_LENGTH || tau_bytes.len() != G2_LENGTH {
         return Err(KryptoError::InvalidInput);
     }
-    let sig_mpk = G2Affine::deserialize_compressed(sig_mpk_bytes)
-        .map_err(|_| KryptoError::InvalidInput)?;
+    let sig_mpk =
+        G2Affine::deserialize_compressed(sig_mpk_bytes).map_err(|_| KryptoError::InvalidInput)?;
     let tau = G2Affine::deserialize_compressed(tau_bytes).map_err(|_| KryptoError::InvalidInput)?;
     Ok((sig_mpk, tau))
 }

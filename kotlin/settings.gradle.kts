@@ -44,6 +44,7 @@ include(
 )
 
 val includeSamples = providers.gradleProperty("includeSamples").orNull?.toBoolean() ?: true
+
 if (includeSamples) {
   include(":samples:ios-multimodule-test")
 }

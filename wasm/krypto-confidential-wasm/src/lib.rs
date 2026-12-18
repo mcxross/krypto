@@ -138,7 +138,9 @@ fn write_sigma_proof(w: &mut ByteWriter, proof: &confidential::ConfidentialSigma
     w.write_vec_bytes(&proof.response);
 }
 
-fn read_sigma_proof(r: &mut ByteReader<'_>) -> KryptoResult<confidential::ConfidentialSigmaProofBytes> {
+fn read_sigma_proof(
+    r: &mut ByteReader<'_>,
+) -> KryptoResult<confidential::ConfidentialSigmaProofBytes> {
     Ok(confidential::ConfidentialSigmaProofBytes {
         commitment: r.read_vec_bytes()?,
         response: r.read_vec_bytes()?,
@@ -190,12 +192,11 @@ impl WasmConfidentialAssetScheme {
         handle: &[u8],
         bit_width: u8,
     ) -> Result<Vec<u8>, JsError> {
-        let amount = js_result(self.inner.decrypt(
-            private_key.to_vec(),
-            commitment,
-            handle,
-            bit_width,
-        ))?;
+        let amount =
+            js_result(
+                self.inner
+                    .decrypt(private_key.to_vec(), commitment, handle, bit_width),
+            )?;
         Ok(amount.to_le_bytes().to_vec())
     }
 
@@ -250,8 +251,13 @@ impl WasmConfidentialAssetScheme {
             let chain_id = r.read_u8()?;
             let proof = read_sigma_proof(&mut r)?;
             r.finish()?;
-            self.inner
-                .registration_verify(&public_key, &sender_address, &token_address, chain_id, &proof)
+            self.inner.registration_verify(
+                &public_key,
+                &sender_address,
+                &token_address,
+                chain_id,
+                &proof,
+            )
         })())
     }
 
@@ -480,6 +486,9 @@ pub fn ristretto_solve_bounded_discrete_log(
     compressed_point: &[u8],
     bit_width: u8,
 ) -> Result<Vec<u8>, JsError> {
-    let amount = js_result(dlog::solve_bounded_discrete_log(compressed_point, bit_width))?;
+    let amount = js_result(dlog::solve_bounded_discrete_log(
+        compressed_point,
+        bit_width,
+    ))?;
     Ok(amount.to_le_bytes().to_vec())
 }

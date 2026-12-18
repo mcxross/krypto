@@ -1,55 +1,154 @@
 #!/bin/bash
 #
-# Script to publish all krypto KMP modules when a release commit is discovered.
-# With --find, prints the release commit SHA to publish (empty when there is none).
+# Discover and publish a krypto release commit for `main` (stable) or `snapshot` (-SNAPSHOT).
+# With --find, prints the trusted HEAD commit SHA to publish (empty when there is none),
+# and exits non-zero if a branch/marker/version policy check fails.
 #
+
+set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "${SCRIPT_DIR}/inc.functions.sh"
 
+FIND_ONLY=false
+if [[ "${1:-}" == "--find" ]]; then
+  FIND_ONLY=true
+fi
+
+function current_branch() {
+  local branch
+  branch=$(git rev-parse --abbrev-ref HEAD)
+  if [[ "${branch}" == "HEAD" && -n "${GITHUB_REF_NAME:-}" ]]; then
+    branch="${GITHUB_REF_NAME}"
+  fi
+  echo "${branch}"
+}
+
 function is_release_commit() {
-  commit_message=$(git log --oneline --format=%B -n 1 "${1}" | head -n 1)
+  local commit_message
+  commit_message=$(git log --format=%B -n 1 "$1" | head -n 1)
   [[ "${commit_message}" == "release v"* ]]
 }
 
-function find_release_commit() {
-  local git_head_commit
-  git_head_commit=$(git rev-parse HEAD)
-  local git_last_merge_commit
-  git_last_merge_commit=$(git log -1 --format=%H --merges)
+function contains_snapshot() {
+  local commit_message
+  commit_message=$(git log --format=%B -n 1 "$1" | head -n 1)
+  [[ "${commit_message}" == *"SNAPSHOT"* ]]
+}
 
-  if [[ "${git_head_commit}" == "${git_last_merge_commit}" ]]; then
-    local git_branch_parent_commits
-    git_branch_parent_commits=($(git log -1 --merges --pretty=format:%P))
-    local git_branch_merge_base_commit
-    git_branch_merge_base_commit=$(git merge-base --all "${git_branch_parent_commits[0]}" "${git_branch_parent_commits[1]}")
+function krypto_version() {
+  if [[ ! -f "kotlin/gradle.properties" ]]; then
+    die "Missing kotlin/gradle.properties"
+  fi
+  local version
+  version=$(grep '^krypto.version=' kotlin/gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+  if [[ -z "${version}" ]]; then
+    die "krypto.version is not set in kotlin/gradle.properties"
+  fi
+  echo "${version}"
+}
 
-    for commit in $(git log --pretty=%H "${git_branch_merge_base_commit}..${git_branch_parent_commits[1]}"); do
-      if is_release_commit "${commit}"; then
-        echo "${commit}"
-        return
-      fi
-    done
-  elif is_release_commit "${git_head_commit}"; then
-    echo "${git_head_commit}"
+function is_release_commit_for_branch() {
+  local branch="$1"
+  local commit="$2"
+
+  if ! is_release_commit "${commit}"; then
+    return 1
+  fi
+
+  if [[ "${branch}" == "snapshot" ]]; then
+    contains_snapshot "${commit}"
+  elif [[ "${branch}" == "main" ]]; then
+    ! contains_snapshot "${commit}"
+  else
+    return 1
   fi
 }
 
-release_commit=$(find_release_commit)
+function validate_release_for_branch() {
+  local branch="$1"
+  local commit="$2"
+  local version
+  version=$(krypto_version)
 
-if [[ "${1:-}" == "--find" ]]; then
-  echo "${release_commit}"
-  exit 0
-fi
+  if [[ "${branch}" == "snapshot" ]]; then
+    if ! contains_snapshot "${commit}"; then
+      die "Stable releases are not allowed on snapshot branch."
+    fi
+    if [[ "${version}" != *"-SNAPSHOT" ]]; then
+      die "Snapshot release requires krypto.version to end with -SNAPSHOT (got ${version})."
+    fi
+  elif [[ "${branch}" == "main" ]]; then
+    if contains_snapshot "${commit}"; then
+      die "Snapshot releases are not allowed on main."
+    fi
+    if [[ "${version}" == *"-SNAPSHOT" ]]; then
+      die "Stable release on main cannot use a -SNAPSHOT krypto.version (got ${version})."
+    fi
+  else
+    die "Unsupported release branch: ${branch}"
+  fi
+}
 
-if [[ -z "${release_commit}" ]]; then
-  warn "No release commit, skipping..."
-  exit 0
-fi
+function handle_release_commit() {
+  local branch="$1"
+  local release_commit="$2"
+  local trusted_commit="$3"
+
+  validate_release_for_branch "${branch}" "${release_commit}"
+
+  if [[ "$(git rev-parse HEAD)" != "${trusted_commit}" ]]; then
+    die "Trusted release commit is not currently checked out."
+  fi
+  if [[ -n "${EXPECTED_RELEASE_SHA:-}" && "${trusted_commit}" != "${EXPECTED_RELEASE_SHA}" ]]; then
+    die "Checked out commit does not match the CI release SHA."
+  fi
+
+  if [[ "${FIND_ONLY}" == "true" ]]; then
+    echo "${trusted_commit}"
+    exit 0
+  fi
+
+  approve "Release marker found at ${release_commit} on branch ${branch}; publishing trusted HEAD ${trusted_commit}..."
+  safe chmod +x kotlin/gradlew
+
+  if contains_snapshot "${release_commit}"; then
+    approve "Snapshot release, publishing snapshot artifacts..."
+    safe bash -c 'cd kotlin && ./gradlew publishToMavenCentral -PincludeSamples=false -PenableSigning=false --no-configuration-cache'
+  else
+    approve "Stable release, publishing and releasing to Maven Central..."
+    safe bash -c 'cd kotlin && ./gradlew publishAndReleaseToMavenCentral -PincludeSamples=false -PenableSigning=true --no-configuration-cache'
+  fi
+}
 
 git_head_commit=$(git rev-parse HEAD)
-approve "Release commit found at ${release_commit}, publishing..."
-safe git checkout "${release_commit}"
-safe chmod +x kotlin/gradlew
-safe bash -c 'cd kotlin && ./gradlew publishAndReleaseToMavenCentral -PincludeSamples=false --no-configuration-cache'
-safe git checkout "${git_head_commit}"
+git_branch=$(current_branch)
+git_last_merge_commit=$(git log -1 --format=%H --merges || true)
+
+if [[ "${git_branch}" != "main" && "${git_branch}" != "snapshot" ]]; then
+  if [[ "${FIND_ONLY}" == "false" ]]; then
+    warn "Current branch (${git_branch}) is not releasable, skipping..."
+  fi
+  exit 0
+fi
+
+if [[ -n "${git_last_merge_commit}" && "${git_head_commit}" == "${git_last_merge_commit}" ]]; then
+  if [[ "${FIND_ONLY}" == "false" ]]; then
+    approve "HEAD is a merge commit, scanning merged branch for release commits..."
+  fi
+
+  git_branch_parent_commits=($(git log -1 --merges --pretty=format:%P))
+  git_branch_merge_base_commit=$(git merge-base --all "${git_branch_parent_commits[0]}" "${git_branch_parent_commits[1]}")
+
+  for commit in $(git log --pretty=%H "${git_branch_merge_base_commit}..${git_branch_parent_commits[1]}"); do
+    if is_release_commit_for_branch "${git_branch}" "${commit}"; then
+      handle_release_commit "${git_branch}" "${commit}" "${git_head_commit}"
+    fi
+  done
+elif is_release_commit "${git_head_commit}"; then
+  handle_release_commit "${git_branch}" "${git_head_commit}" "${git_head_commit}"
+fi
+
+if [[ "${FIND_ONLY}" == "false" ]]; then
+  warn "No release commit, skipping..."
+fi

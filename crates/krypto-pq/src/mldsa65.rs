@@ -37,8 +37,8 @@ impl MlDsa65Signer {
     /// Expands a 32-byte FIPS 204 seed into a cached signer instance.
     pub fn from_seed(seed_bytes: &[u8]) -> KryptoResult<Self> {
         ensure_len(seed_bytes.len(), MLDSA65_SEED_LENGTH)?;
-        let seed = mldsa::SigningKeySeed::from_bytes(seed_bytes)
-            .map_err(|_| KryptoError::InvalidInput)?;
+        let seed =
+            mldsa::SigningKeySeed::from_bytes(seed_bytes).map_err(|_| KryptoError::InvalidInput)?;
         let (signing_key, verifying_key) = seed.expand();
         Ok(Self {
             seed,
@@ -62,11 +62,7 @@ impl MlDsa65Signer {
     }
 
     /// Derives an ML-DSA-65 signer from a BIP-39 mnemonic via SLIP-0010.
-    pub fn from_mnemonic(
-        phrase: &str,
-        passphrase: &str,
-        path: Option<&str>,
-    ) -> KryptoResult<Self> {
+    pub fn from_mnemonic(phrase: &str, passphrase: &str, path: Option<&str>) -> KryptoResult<Self> {
         let mut bip39_seed = mnemonic_to_seed(phrase, passphrase)?;
         let node = slip10_derive_path(
             MLDSA65_SLIP10_MASTER_KEY,
@@ -319,7 +315,12 @@ mod tests {
 
             let (sk, _) = mldsa::SigningKeySeed::from_bytes(&seed).unwrap().expand();
             let sig = sk.sign(&msg, &ctx, &rnd).unwrap();
-            assert_eq!(sig.as_bytes()[..], expected_sig[..], "{}: sig mismatch", case.name);
+            assert_eq!(
+                sig.as_bytes()[..],
+                expected_sig[..],
+                "{}: sig mismatch",
+                case.name
+            );
             assert_eq!(
                 verify(&pk, &msg, &expected_sig).unwrap(),
                 ctx.is_empty(),

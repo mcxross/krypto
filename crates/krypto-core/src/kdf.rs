@@ -45,7 +45,8 @@ pub fn hkdf_sha3_256_expand(
 #[cfg(feature = "mnemonic")]
 pub(crate) fn hmac_sha512(key: &[u8], data: &[u8]) -> KryptoResult<[u8; 64]> {
     type HmacSha512 = Hmac<Sha512>;
-    let mut mac = <HmacSha512 as Mac>::new_from_slice(key).map_err(|_| KryptoError::InvalidInput)?;
+    let mut mac =
+        <HmacSha512 as Mac>::new_from_slice(key).map_err(|_| KryptoError::InvalidInput)?;
     mac.update(data);
     let result = mac.finalize().into_bytes();
     let mut out = [0u8; 64];

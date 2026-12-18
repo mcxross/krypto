@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "snapshot" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "snapshot" ]
 
 permissions:
   contents: read
@@ -21,12 +21,81 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@1.96.1
         with:
-          components: clippy
+          components: clippy, rustfmt
+          targets: wasm32-unknown-unknown
+      - name: Resolve Zig 0.17.0 for wasm32 C crates
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          version = "0.17.0"
+          with urllib.request.urlopen("https://ziglang.org/download/index.json") as resp:
+              data = json.load(resp)
+
+          arch = os.uname().machine
+          zig_arch = "aarch64" if arch == "arm64" else "x86_64"
+          entry = data[version][f"{zig_arch}-linux"]
+          tarball = entry["tarball"]
+          shasum = entry["shasum"]
+          filename = tarball.rsplit("/", 1)[-1]
+          dirname = filename[:-7] if filename.endswith(".tar.xz") else filename
+
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"ZIG_URL={tarball}\n")
+              f.write(f"ZIG_SHA256={shasum}\n")
+              f.write(f"ZIG_DIR={dirname}\n")
+          PY
+      - name: Install Zig 0.17.0
+        run: |
+          curl -fL --retry 3 "$ZIG_URL" -o "$RUNNER_TEMP/zig.tar.xz"
+          echo "${ZIG_SHA256}  ${RUNNER_TEMP}/zig.tar.xz" | sha256sum --check
+          tar -xf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$ZIG_DIR" >> "$GITHUB_PATH"
+      - run: cargo fmt --all -- --check
       - run: cargo test --workspace --locked
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Clippy (wasm32-unknown-unknown)
+        run: |
+          PATH="$PWD/scripts/zig:$PATH" \
+          CC_wasm32_unknown_unknown=zig-cc-wasm32-unknown-unknown \
+          CXX_wasm32_unknown_unknown=zig-cc-wasm32-unknown-unknown \
+          AR_wasm32_unknown_unknown=zig-ar \
+          RANLIB_wasm32_unknown_unknown=zig-ranlib \
+          cargo clippy --target wasm32-unknown-unknown --locked \
+            -p krypto-core-wasm -p krypto-pq-wasm -p krypto-ibe-wasm -p krypto-zkp-wasm -p krypto-confidential-wasm -- -D warnings
+      - name: Verify release routing script
+        run: bash scripts/release_test
+
+  kotlin-format:
+    name: Kotlin formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Install ktfmt 0.64
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/ktfmt-bin"
+          curl --fail --location --retry 3 --max-time 180 \
+            https://repo.maven.apache.org/maven2/com/facebook/ktfmt/0.64/ktfmt-0.64-with-dependencies.jar \
+            -o "$RUNNER_TEMP/ktfmt.jar"
+          echo "5b3d5286fd2defcc7dc8e28c21ddf156cc6b2d8682bdcd929ce4333e7a6201f2  $RUNNER_TEMP/ktfmt.jar" | sha256sum --check
+          cat > "$RUNNER_TEMP/ktfmt-bin/ktfmt" <<'SH'
+          #!/bin/sh
+          exec java -jar "$RUNNER_TEMP/ktfmt.jar" "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/ktfmt-bin/ktfmt"
+          echo "$RUNNER_TEMP/ktfmt-bin" >> "$GITHUB_PATH"
+      - name: Check Kotlin formatting
+        run: ./scripts/format-kotlin --check --all
 
   kotlin:
-    name: Kotlin JVM + Apple + Multi-Module iOS Link
+    name: Kotlin JVM + Apple + Web + Multi-Module Link
     runs-on: macos-latest
     defaults:
       run:
@@ -39,11 +108,59 @@ jobs:
           distribution: 'temurin'
       - uses: dtolnay/rust-toolchain@1.96.1
         with:
-          targets: aarch64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim
+          targets: aarch64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim,wasm32-unknown-unknown
+      - name: Resolve Zig 0.17.0 and wasm-bindgen 0.2.130
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          version = "0.17.0"
+          with urllib.request.urlopen("https://ziglang.org/download/index.json") as resp:
+              data = json.load(resp)
+
+          arch = os.uname().machine
+          zig_arch = "aarch64" if arch == "arm64" else "x86_64"
+          wb_arch = "aarch64-apple-darwin" if arch == "arm64" else "x86_64-apple-darwin"
+          wb_sha = (
+              "b90ddb9357f584b1af897d58ad77e4cce2b48fc17e2a967bc249a87f72809444"
+              if arch == "arm64"
+              else "eb209c115b7cb95832423c1aa3f4d06d6c53f63ef74fc4b6fb79ef0b2eea5f10"
+          )
+
+          entry = data[version][f"{zig_arch}-macos"]
+          tarball = entry["tarball"]
+          shasum = entry["shasum"]
+          filename = tarball.rsplit("/", 1)[-1]
+          dirname = filename[:-7] if filename.endswith(".tar.xz") else filename
+
+          wb_dir = f"wasm-bindgen-0.2.130-{wb_arch}"
+          wb_url = f"https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/{wb_dir}.tar.gz"
+
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"ZIG_URL={tarball}\n")
+              f.write(f"ZIG_SHA256={shasum}\n")
+              f.write(f"ZIG_DIR={dirname}\n")
+              f.write(f"WB_URL={wb_url}\n")
+              f.write(f"WB_SHA256={wb_sha}\n")
+              f.write(f"WB_DIR={wb_dir}\n")
+          PY
+      - name: Install Zig 0.17.0 & wasm-bindgen 0.2.130
+        run: |
+          curl -fL --retry 3 "$ZIG_URL" -o "$RUNNER_TEMP/zig.tar.xz"
+          echo "${ZIG_SHA256}  ${RUNNER_TEMP}/zig.tar.xz" | shasum -a 256 --check
+          tar -xf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$ZIG_DIR" >> "$GITHUB_PATH"
+
+          curl -fL --retry 3 "$WB_URL" -o "$RUNNER_TEMP/wasm-bindgen.tar.gz"
+          echo "${WB_SHA256}  ${RUNNER_TEMP}/wasm-bindgen.tar.gz" | shasum -a 256 --check
+          tar -xzf "$RUNNER_TEMP/wasm-bindgen.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$WB_DIR" >> "$GITHUB_PATH"
       - uses: ./.github/actions/cache-konan
       - uses: ./.github/actions/cache-gradle
-      - name: Run per-module JVM and macOS tests
-        run: ./gradlew jvmTest macosArm64Test
+      - name: Run per-module JVM, macOS, and Web tests
+        run: ./gradlew jvmTest macosArm64Test wasmJsNodeTest jsNodeTest --no-configuration-cache
       - name: Verify multi-module static Apple framework linkage
         run: |
           ./gradlew \
@@ -51,7 +168,10 @@ jobs:
             :samples:ios-multimodule-test:linkDebugFrameworkIosArm64 \
             :samples:ios-multimodule-test:linkDebugFrameworkIosSimulatorArm64 \
             :samples:ios-multimodule-test:jvmTest \
-            :samples:ios-multimodule-test:macosArm64Test
-      - name: Report release native sizes
+            :samples:ios-multimodule-test:macosArm64Test \
+            :samples:ios-multimodule-test:wasmJsNodeTest \
+            :samples:ios-multimodule-test:jsNodeTest \
+            --no-configuration-cache
+      - name: Report release native & wasm sizes
         working-directory: .
-        run: ls -lh target/aarch64-apple-darwin/release/libkrypto_*_ffi.{dylib,a} target/aarch64-apple-ios/release/libkrypto_*_ffi.a
+        run: ls -lh target/aarch64-apple-darwin/release/libkrypto_*_ffi.{dylib,a} target/aarch64-apple-ios/release/libkrypto_*_ffi.a target/wasm32-unknown-unknown/release/krypto_*_wasm.wasm

@@ -26,7 +26,13 @@ pub fn aes_256_gcm_encrypt(
     let nonce_ga = Nonce::from_slice(nonce);
 
     cipher
-        .encrypt(nonce_ga, Payload { msg: plaintext, aad })
+        .encrypt(
+            nonce_ga,
+            Payload {
+                msg: plaintext,
+                aad,
+            },
+        )
         .map_err(|_| KryptoError::General("Encryption failed".to_string()))
 }
 

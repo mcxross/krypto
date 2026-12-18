@@ -86,7 +86,9 @@ class KryptoPqBindingsTest {
 
     val bip39Seed = "000102030405060708090a0b0c0d0e0f".hexToBytes()
     val seedDerived = mldsa65DeriveKeypairFromSeed(bip39Seed, null)
-    assertTrue(mldsa65PublicKeyFromSeed(seedDerived.privateKey).contentEquals(seedDerived.publicKey))
+    assertTrue(
+      mldsa65PublicKeyFromSeed(seedDerived.privateKey).contentEquals(seedDerived.publicKey)
+    )
 
     val derived = mldsa65DeriveKeypair(testMnemonic, "", null)
     assertTrue(mldsa65PublicKeyFromSeed(derived.privateKey).contentEquals(derived.publicKey))

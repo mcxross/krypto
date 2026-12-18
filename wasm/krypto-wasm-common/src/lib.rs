@@ -305,7 +305,10 @@ mod tests {
         assert_eq!(r.read_opt_bytes().unwrap(), Some(b"opt".to_vec()));
         assert_eq!(r.read_opt_u32().unwrap(), None);
         assert_eq!(r.read_opt_u32().unwrap(), Some(32));
-        assert_eq!(r.read_vec_bytes().unwrap(), vec![b"a".to_vec(), b"bc".to_vec()]);
+        assert_eq!(
+            r.read_vec_bytes().unwrap(),
+            vec![b"a".to_vec(), b"bc".to_vec()]
+        );
         assert_eq!(
             r.read_vec_vec_bytes().unwrap(),
             vec![vec![b"x".to_vec()], vec![b"y".to_vec(), b"z".to_vec()]]

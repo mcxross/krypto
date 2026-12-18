@@ -15,7 +15,9 @@ use krypto_error::{KryptoError, KryptoResult};
 
 pub const FIELD_ELEMENT_SIZE_IN_BYTES: usize = 32;
 const FULL_ROUNDS: usize = 8;
-const PARTIAL_ROUNDS: [usize; 16] = [56, 57, 56, 60, 60, 63, 64, 63, 60, 66, 60, 65, 70, 60, 64, 68];
+const PARTIAL_ROUNDS: [usize; 16] = [
+    56, 57, 56, 60, 60, 63, 64, 63, 60, 66, 60, 65, 70, 60, 64, 68,
+];
 const MDS_CAUCHY_BYTES: &[u8] = include_bytes!("mds_cauchy.bin");
 
 struct PoseidonParams {
@@ -206,10 +208,7 @@ pub fn poseidon_hash_batch(batches: &[Vec<Vec<u8>>]) -> KryptoResult<Vec<Vec<u8>
     if batches.is_empty() {
         return Err(KryptoError::InvalidInput);
     }
-    batches
-        .iter()
-        .map(|inputs| poseidon_hash(inputs))
-        .collect()
+    batches.iter().map(|inputs| poseidon_hash(inputs)).collect()
 }
 
 #[cfg(test)]
@@ -253,11 +252,8 @@ mod tests {
             );
         }
 
-        let batch = poseidon_hash_batch(&[
-            vec![le_scalar(1)],
-            vec![le_scalar(1), le_scalar(2)],
-        ])
-        .unwrap();
+        let batch =
+            poseidon_hash_batch(&[vec![le_scalar(1)], vec![le_scalar(1), le_scalar(2)]]).unwrap();
         assert_eq!(hex::encode(&batch[0]), GOLDEN_ALL_ARITIES[0]);
         assert_eq!(hex::encode(&batch[1]), GOLDEN_ALL_ARITIES[1]);
 

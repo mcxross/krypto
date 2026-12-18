@@ -47,7 +47,12 @@ fn sign_digest_recoverable(private_key: Vec<u8>, digest: &[u8]) -> KryptoResult<
     Ok(out)
 }
 
-fn verify_digest(public_key: &[u8], digest: &[u8], signature: &[u8], allow_uncompressed: bool) -> KryptoResult<bool> {
+fn verify_digest(
+    public_key: &[u8],
+    digest: &[u8],
+    signature: &[u8],
+    allow_uncompressed: bool,
+) -> KryptoResult<bool> {
     if !allow_uncompressed {
         ensure_len(public_key.len(), SECP256K1_PUBLIC_KEY_LENGTH)?;
     }
@@ -190,7 +195,10 @@ mod tests {
             "4355c47d63924e8a72e509b65029052eb6c299d53a04e167c5775fd466751c9d07299936d304c153f6443dfa05f40ff007d72911b6f72307f996231605b9156201"
         );
         let recovered = recover_public_key_keccak256(&message, &signature).unwrap();
-        assert_eq!(recovered, public_key_uncompressed(private_key.clone()).unwrap());
+        assert_eq!(
+            recovered,
+            public_key_uncompressed(private_key.clone()).unwrap()
+        );
         assert_eq!(
             hex::encode(&keccak256(&recovered[1..])[12..]),
             "cd2a3d9f938e13cd947ec05abc7fe734df8dd826"

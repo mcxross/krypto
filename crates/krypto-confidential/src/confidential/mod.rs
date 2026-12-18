@@ -19,8 +19,8 @@ use curve25519_dalek_ng::{
 };
 use krypto_error::{KryptoError, KryptoResult};
 
-pub use profiles::{ConfidentialAssetConfig, ConfidentialAssetPreset};
 use profiles::ResolvedConfidentialProfile;
+pub use profiles::{ConfidentialAssetConfig, ConfidentialAssetPreset};
 
 pub const POINT_BYTES: usize = 32;
 pub const SCALAR_BYTES: usize = 32;
@@ -207,11 +207,7 @@ impl ConfidentialAssetScheme {
         range_proof::prove(&self.profile, values, blindings)
     }
 
-    pub fn range_verify(
-        &self,
-        proof: &[u8],
-        commitments: &[Vec<u8>],
-    ) -> KryptoResult<bool> {
+    pub fn range_verify(&self, proof: &[u8], commitments: &[Vec<u8>]) -> KryptoResult<bool> {
         range_proof::verify(&self.profile, proof, commitments)
     }
 
